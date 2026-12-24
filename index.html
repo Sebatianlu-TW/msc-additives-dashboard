@@ -87,6 +87,21 @@
       color: var(--error);
       font-weight: 600;
     }
+    .item-unrelated {
+      filter: grayscale(100%);
+      opacity: 0.34;
+    }
+    .item-unrelated:hover {
+      opacity: 0.65;
+    }
+    .item-muted-sibling {
+      filter: grayscale(100%);
+      opacity: 0.5;
+    }
+    .item-muted-sibling:hover {
+      filter: grayscale(30%);
+      opacity: 0.85;
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -162,7 +177,10 @@
       <div id="filter-controls" class="hidden sm:block space-y-3 pt-1">
         <!-- Additive Type Pills -->
         <div class="space-y-1.5">
-          <div class="text-xs font-medium text-[var(--muted-foreground)]">添加物類型（點選篩選）</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">添加物類型（點選篩選）</span>
+            <span class="text-xs text-[var(--muted-foreground)]">點選任一項目後，無關聯選項將自動轉為灰階</span>
+          </div>
           <div id="additive-type-pills" class="flex flex-wrap gap-1.5"></div>
         </div>
 
@@ -2213,15 +2231,16 @@
       return true;
     }
 
-    function getFilteredRecords() {
-      const q = state.search.trim().toLowerCase();
-      const g = state.geneChip.trim().toLowerCase();
+    function getFilteredRecords(overrides = {}) {
+      const s = { ...state, ...overrides };
+      const q = s.search.trim().toLowerCase();
+      const g = s.geneChip.trim().toLowerCase();
       return RECORDS.filter(r => {
-        if (state.additiveType !== "ALL" && r.Additive_Type !== state.additiveType) return false;
-        if (state.cellGroup !== "ALL" && r.Cell_Type_Group !== state.cellGroup) return false;
-        if (!matchesForm(r, state.productForm)) return false;
-        if (state.durationTag !== "ALL" && r.Duration_Tag !== state.durationTag) return false;
-        if (!matchesEra(r, state.yearEra)) return false;
+        if (s.additiveType !== "ALL" && r.Additive_Type !== s.additiveType) return false;
+        if (s.cellGroup !== "ALL" && r.Cell_Type_Group !== s.cellGroup) return false;
+        if (!matchesForm(r, s.productForm)) return false;
+        if (s.durationTag !== "ALL" && r.Duration_Tag !== s.durationTag) return false;
+        if (!matchesEra(r, s.yearEra)) return false;
         if (g) {
           const hay = (r.Altered_Genes_Pathways + " " + r.Key_Findings + " " + r.Additive_Name).toLowerCase();
           if (!hay.includes(g)) return false;
@@ -2236,6 +2255,23 @@
         }
         return true;
       });
+    }
+
+    function hasAnyActiveFilter() {
+      return (
+        state.additiveType !== "ALL" ||
+        state.cellGroup !== "ALL" ||
+        state.productForm !== "ALL" ||
+        state.durationTag !== "ALL" ||
+        state.yearEra !== "ALL" ||
+        state.geneChip !== "" ||
+        state.search.trim() !== ""
+      );
+    }
+
+    function matchesGeneQuery(r, geneQuery) {
+      const hay = (r.Altered_Genes_Pathways + " " + r.Key_Findings + " " + r.Additive_Name).toLowerCase();
+      return hay.includes(geneQuery.toLowerCase());
     }
 
     function initFilters() {
@@ -2378,17 +2414,28 @@
 
     function renderBarChart(containerId, items, activeValue, onClickValue) {
       const el = document.getElementById(containerId);
-      const maxVal = Math.max(1, ...items.map(i => i.count));
+      const maxVal = Math.max(1, ...items.map(i => i.total || i.count));
+      const anyFilter = hasAnyActiveFilter();
       el.innerHTML = `<div class="space-y-2">` + items.map((item, idx) => {
-        const pct = Math.round((item.count / maxVal) * 100);
+        const displayCount = item.count;
+        const pct = displayCount > 0 ? Math.max(4, Math.round((displayCount / maxVal) * 100)) : 0;
         const isActive = activeValue === item.key;
-        const color = CHART_COLORS[idx % CHART_COLORS.length];
+        const isUnrelated = displayCount === 0 || (activeValue !== "ALL" && !isActive);
+        const color = isUnrelated ? "var(--muted-foreground)" : CHART_COLORS[idx % CHART_COLORS.length];
+        const rowStateClass = isActive
+          ? "bg-[var(--secondary)] ring-1 ring-[var(--primary)]"
+          : (displayCount === 0
+              ? "item-unrelated"
+              : (activeValue !== "ALL" ? "item-muted-sibling" : "hover:bg-[var(--content)]"));
+        const countText = anyFilter && item.total !== undefined && item.total !== displayCount
+          ? `${displayCount}/${item.total}`
+          : `${displayCount}`;
         return `
           <button type="button" data-bar-key="${escapeHtml(item.key)}"
-            class="w-full text-left group cursor-pointer rounded-md p-1 -mx-1 transition ${isActive ? 'bg-[var(--secondary)]' : 'hover:bg-[var(--content)]'}">
+            class="w-full text-left group cursor-pointer rounded-md p-1 -mx-1 transition ${rowStateClass}">
             <div class="flex items-center justify-between text-xs mb-1 gap-2">
               <span class="truncate ${isActive ? 'font-semibold text-[var(--foreground)]' : 'text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]'}">${escapeHtml(item.label)}</span>
-              <span class="font-mono tabular-nums text-[var(--foreground)] shrink-0">${item.count}</span>
+              <span class="font-mono tabular-nums ${displayCount === 0 ? 'text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'} shrink-0">${countText}</span>
             </div>
             <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--border)]">
               <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${color};"></div>
@@ -2501,17 +2548,74 @@
 
     function render() {
       const filtered = getFilteredRecords();
+      const anyFilter = hasAnyActiveFilter();
 
-      // Sync controls visual state
+      // Facet-aware pools for live counts & grayscale cross-highlighting
+      const poolWithoutAdditive = getFilteredRecords({ additiveType: "ALL" });
+      const poolWithoutCell = getFilteredRecords({ cellGroup: "ALL" });
+      const poolWithoutDuration = getFilteredRecords({ durationTag: "ALL" });
+
+      // Sync Additive Type pills with live counts + grayscale for unrelated / unselected siblings
       document.querySelectorAll(".additive-pill").forEach(btn => {
-        btn.classList.toggle("chip-active", btn.dataset.additiveType === state.additiveType);
+        const t = btn.dataset.additiveType;
+        const isActive = t === state.additiveType;
+        const count = t === "ALL"
+          ? poolWithoutAdditive.length
+          : poolWithoutAdditive.filter(r => r.Additive_Type === t).length;
+        const label = t === "ALL" ? "全部類型" : t;
+        btn.textContent = `${label} (${count})`;
+        btn.classList.toggle("chip-active", isActive);
+        btn.classList.remove("item-unrelated", "item-muted-sibling");
+        if (!isActive && t !== "ALL") {
+          if (count === 0) {
+            btn.classList.add("item-unrelated");
+          } else if (state.additiveType !== "ALL") {
+            btn.classList.add("item-muted-sibling");
+          }
+        }
       });
+
+      // Sync Gene Quick Chips with live co-occurrence counts + grayscale for 0-match genes
       document.querySelectorAll(".gene-chip").forEach(btn => {
-        btn.classList.toggle("chip-active", btn.dataset.gene === state.geneChip);
+        const gq = btn.dataset.gene;
+        const meta = GENE_CHIPS.find(c => c.q === gq);
+        const isActive = gq === state.geneChip;
+        const count = filtered.filter(r => matchesGeneQuery(r, gq)).length;
+        btn.textContent = `${meta ? meta.label : gq} (${count})`;
+        btn.classList.toggle("chip-active", isActive);
+        btn.classList.remove("item-unrelated", "item-muted-sibling");
+        if (!isActive) {
+          if (count === 0) {
+            btn.classList.add("item-unrelated");
+          } else if (state.geneChip !== "") {
+            btn.classList.add("item-muted-sibling");
+          }
+        }
       });
-      document.getElementById("filter-cell").value = state.cellGroup;
+
+      // Update dropdown option labels with live counts
+      const cellSel = document.getElementById("filter-cell");
+      Array.from(cellSel.options).forEach(opt => {
+        if (opt.value === "ALL") {
+          opt.textContent = `全部 MSC 來源 (${poolWithoutCell.length})`;
+        } else {
+          const c = poolWithoutCell.filter(r => r.Cell_Type_Group === opt.value).length;
+          opt.textContent = `${opt.value} (${c})`;
+        }
+      });
+      const durSel = document.getElementById("filter-duration");
+      Array.from(durSel.options).forEach(opt => {
+        if (opt.value === "ALL") {
+          opt.textContent = `全部持續時間等級 (${poolWithoutDuration.length})`;
+        } else {
+          const c = poolWithoutDuration.filter(r => r.Duration_Tag === opt.value).length;
+          opt.textContent = `${opt.value} (${c})`;
+        }
+      });
+
+      cellSel.value = state.cellGroup;
       document.getElementById("filter-form").value = state.productForm;
-      document.getElementById("filter-duration").value = state.durationTag;
+      durSel.value = state.durationTag;
       document.getElementById("filter-era").value = state.yearEra;
 
       // Update KPIs
@@ -2541,26 +2645,41 @@
       document.getElementById("active-filter-summary").textContent =
         activeParts.length ? `目前篩選：${activeParts.join(" · ")}` : "顯示全部文獻";
 
-      // Update Cross-Filter Charts (counts computed from full RECORDS for additive type, or filtered for visual insight — using filtered keeps numbers consistent!)
-      const countBy = (arr, key) => {
+      // Update Cross-Filter Charts with fixed master categories so unrelated (0-match) bars turn grayscale cleanly
+      const masterOrder = (key) => {
         const m = new Map();
-        arr.forEach(r => m.set(r[key], (m.get(r[key]) || 0) + 1));
-        return [...m.entries()].map(([k, count]) => ({ key: k, label: k, count })).sort((a, b) => b.count - a.count);
+        RECORDS.forEach(r => m.set(r[key], (m.get(r[key]) || 0) + 1));
+        return [...m.entries()].sort((a, b) => b[1] - a[1]);
       };
 
-      renderBarChart("chart-additive-type", countBy(RECORDS, "Additive_Type"), state.additiveType, v => {
+      const addChartItems = masterOrder("Additive_Type").map(([k, total]) => ({
+        key: k,
+        label: k,
+        total,
+        count: filtered.filter(r => r.Additive_Type === k).length
+      }));
+      renderBarChart("chart-additive-type", addChartItems, state.additiveType, v => {
         state.additiveType = v;
         render();
       });
-      renderBarChart("chart-cell-type", countBy(filtered.length ? filtered : RECORDS, "Cell_Type_Group").slice(0, 6), state.cellGroup, v => {
+
+      const cellChartItems = masterOrder("Cell_Type_Group").slice(0, 7).map(([k, total]) => ({
+        key: k,
+        label: k,
+        total,
+        count: filtered.filter(r => r.Cell_Type_Group === k).length
+      }));
+      renderBarChart("chart-cell-type", cellChartItems, state.cellGroup, v => {
         state.cellGroup = v;
         render();
       });
+
       const durOrder = ["表觀／體內持久證據", "中長期觀察 (≥2 週)", "撤除後衰退／短暫效應", "短期／體外觀察 (<2 週)", "摘要未標註持久度"];
       const durCounts = durOrder.map(d => ({
         key: d,
         label: d,
-        count: (filtered.length ? filtered : RECORDS).filter(r => r.Duration_Tag === d).length
+        total: RECORDS.filter(r => r.Duration_Tag === d).length,
+        count: filtered.filter(r => r.Duration_Tag === d).length
       }));
       renderBarChart("chart-duration", durCounts, state.durationTag, v => {
         state.durationTag = v;
