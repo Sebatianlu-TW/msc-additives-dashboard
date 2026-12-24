@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MSC 培養添加物與藥效基因互動儀表板</title>
+  <meta name="description" content="互動式 MSC 間葉幹細胞培養添加物文獻資料庫：篩選小分子、細胞激素、生長因子與天然物，查看基因改變、藥效提升、效應持續時間與 PubMed 來源。" />
+  <meta property="og:title" content="MSC 培養添加物與藥效基因互動儀表板" />
+  <meta property="og:description" content="互動探索 MSC 培養添加物（小分子、蛋白質、天然物）、處理條件、細胞種類、基因與藥效改變、效應持續時間與 PubMed 實證來源。" />
+  <meta property="og:type" content="website" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style id="standalone-theme">
+    :root {
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0d9488;
+      --chart-3: #d97706;
+      --chart-4: #7c3aed;
+      --chart-5: #db2777;
+      --chart-6: #475569;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #111827;
+        --card: #162032;
+        --border: #263449;
+        --card-border: #263449;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --placeholder: #64748b;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1e293b;
+        --secondary-foreground: #f1f5f9;
+        --link: #60a5fa;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --error: #f87171;
+        --chart-1: #60a5fa;
+        --chart-2: #2dd4bf;
+        --chart-3: #fbbf24;
+        --chart-4: #a78bfa;
+        --chart-5: #f472b6;
+        --chart-6: #94a3b8;
+      }
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif; }
+  </style>
+
+  <style>
+    .chip-active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .tab-active {
+      border-bottom: 2px solid var(--primary);
+      color: var(--foreground);
+      font-weight: 600;
+    }
+    .card-selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .gene-up {
+      color: var(--success);
+      font-weight: 600;
+    }
+    .gene-down {
+      color: var(--error);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">MSC 培養添加物與藥效基因互動儀表板</h1>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">PubMed 實證庫</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          點選添加物類型（小分子、蛋白質、天然物等）、細胞種類、處理條件與基因標籤，即時探索基因變化、藥效提升、效應持續時間與 PubMed 原始文獻。最後更新：<span id="last-updated" class="font-mono text-[var(--foreground)]">2026-12-24</span>
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-reset-all" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] text-[var(--foreground)] transition cursor-pointer">
+          重設篩選
+        </button>
+        <button id="btn-export-csv" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          匯出篩選 CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- Live KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 min-w-0">
+        <div class="text-xs text-[var(--muted-foreground)]">符合條件文獻數</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="kpi-filtered" class="text-2xl font-bold tabular-nums text-[var(--foreground)]">0</span>
+          <span id="kpi-total" class="text-xs text-[var(--muted-foreground)]">/ 0 篇</span>
+        </div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 min-w-0">
+        <div class="text-xs text-[var(--muted-foreground)]">涵蓋獨立添加物／配方</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="kpi-additives" class="text-2xl font-bold tabular-nums text-[var(--foreground)]">0</span>
+          <span class="text-xs text-[var(--muted-foreground)]">種</span>
+        </div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 min-w-0">
+        <div class="text-xs text-[var(--muted-foreground)]">涵蓋 MSC 細胞來源</div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="kpi-cells" class="text-2xl font-bold tabular-nums text-[var(--foreground)]">0</span>
+          <span class="text-xs text-[var(--muted-foreground)]">大類</span>
+        </div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 min-w-0">
+        <div class="text-xs text-[var(--muted-foreground)]">持久證據 / 撤藥衰退警示</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="kpi-durable" class="text-2xl font-bold tabular-nums text-[var(--success)]">0</span>
+          <span class="text-xs text-[var(--muted-foreground)]">篇持久</span>
+          <span id="kpi-washout" class="text-sm font-bold tabular-nums text-[var(--error)]">0</span>
+          <span class="text-xs text-[var(--muted-foreground)]">篇衰退警示</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter Panel (mobile collapsible) -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1 min-w-0">
+          <input id="search-input" type="text" placeholder="搜尋添加物（IFN-γ, Metformin, αKG, Resveratrol）、基因（IDO1, CXCR4, Nrf2, HGF）、疾病或 PMID..."
+            class="w-full text-xs sm:text-sm px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+        <button id="btn-toggle-filters" type="button" class="sm:hidden text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] shrink-0">
+          篩選器
+        </button>
+      </div>
+
+      <div id="filter-controls" class="hidden sm:block space-y-3 pt-1">
+        <!-- Additive Type Pills -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-medium text-[var(--muted-foreground)]">添加物類型（點選篩選）</div>
+          <div id="additive-type-pills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Dropdown Row: Cell Type, Product Form, Duration Tier, Year Era -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <label class="block min-w-0">
+            <span class="text-xs font-medium text-[var(--muted-foreground)] block mb-1">MSC 細胞種類</span>
+            <select id="filter-cell" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="ALL">全部 MSC 來源</option>
+            </select>
+          </label>
+          <label class="block min-w-0">
+            <span class="text-xs font-medium text-[var(--muted-foreground)] block mb-1">治療產物型態</span>
+            <select id="filter-form" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="ALL">全部型態（活細胞 / 分泌體 / EVs）</option>
+              <option value="LIVE">活細胞（Live MSCs）</option>
+              <option value="SECRETOME">分泌體／條件培養基（Secretome / CM）</option>
+              <option value="EV">外泌體／胞外囊泡（EVs / Exosomes）</option>
+            </select>
+          </label>
+          <label class="block min-w-0">
+            <span class="text-xs font-medium text-[var(--muted-foreground)] block mb-1">改變持續時間／持久度證據</span>
+            <select id="filter-duration" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="ALL">全部持續時間等級</option>
+            </select>
+          </label>
+          <label class="block min-w-0">
+            <span class="text-xs font-medium text-[var(--muted-foreground)] block mb-1">發表年份區間</span>
+            <select id="filter-era" class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="ALL">全部年份（2005–2027）</option>
+              <option value="2025+">最新研究（2025–2027）</option>
+              <option value="2020-2024">近年研究（2020–2024）</option>
+              <option value="<=2019">經典奠基（2005–2019）</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Quick Gene / Pathway Chips -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-medium text-[var(--muted-foreground)]">熱門調控基因／路徑快篩</div>
+          <div id="gene-quick-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Cross-Filter Charts -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 min-w-0">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-semibold text-[var(--foreground)]">添加物類型分布（點擊長條篩選）</h2>
+        </div>
+        <div id="chart-additive-type" class="w-full"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 min-w-0">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-semibold text-[var(--foreground)]">MSC 細胞來源分布（點擊篩選）</h2>
+        </div>
+        <div id="chart-cell-type" class="w-full"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 min-w-0">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-semibold text-[var(--foreground)]">改變持續時間證據分布（點擊篩選）</h2>
+        </div>
+        <div id="chart-duration" class="w-full"></div>
+      </div>
+    </section>
+
+    <!-- View Tabs -->
+    <nav class="flex items-center justify-between border-b border-[var(--border)] overflow-x-auto whitespace-nowrap gap-4">
+      <div class="flex items-center gap-4">
+        <button data-tab="explorer" class="tab-btn tab-active text-xs sm:text-sm py-2.5 px-1 text-[var(--muted-foreground)] cursor-pointer">
+          互動卡片與詳情檢視
+        </button>
+        <button data-tab="compare" class="tab-btn text-xs sm:text-sm py-2.5 px-1 text-[var(--muted-foreground)] cursor-pointer">
+          並排比較矩陣 <span id="compare-badge" class="ml-1 text-xs px-1.5 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">0/4</span>
+        </button>
+        <button data-tab="table" class="tab-btn text-xs sm:text-sm py-2.5 px-1 text-[var(--muted-foreground)] cursor-pointer">
+          完整資料總表
+        </button>
+      </div>
+      <div id="active-filter-summary" class="text-xs text-[var(--muted-foreground)] hidden sm:block"></div>
+    </nav>
+
+    <!-- TAB 1: Explorer (Master-Detail) -->
+    <section id="view-explorer" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Cards List -->
+      <div id="cards-container" class="lg:col-span-7 space-y-2.5 min-w-0"></div>
+
+      <!-- Desktop Sticky Detail Panel -->
+      <aside id="detail-panel-desktop" class="hidden lg:block lg:col-span-5 sticky top-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 min-w-0">
+        <div id="detail-content-desktop"></div>
+      </aside>
+    </section>
+
+    <!-- TAB 2: Side-by-Side Comparison -->
+    <section id="view-compare" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 min-w-0">
+      <div id="compare-container" class="overflow-x-auto"></div>
+    </section>
+
+    <!-- TAB 3: Full Sortable Table -->
+    <section id="view-table" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden min-w-0">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-[var(--content)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+            <tr>
+              <th class="p-2.5 font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="PubDate">出版日 ↕</th>
+              <th class="p-2.5 font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="Additive_Name">添加物 ↕</th>
+              <th class="p-2.5 font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="Additive_Type">類型 ↕</th>
+              <th class="p-2.5 font-semibold">處理條件</th>
+              <th class="p-2.5 font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="Cell_Type_Group">細胞種類 ↕</th>
+              <th class="p-2.5 font-semibold">改變基因／路徑</th>
+              <th class="p-2.5 font-semibold">藥效改變</th>
+              <th class="p-2.5 font-semibold cursor-pointer hover:text-[var(--foreground)]" data-sort="Duration_Tag">持續時間 ↕</th>
+              <th class="p-2.5 font-semibold">來源</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer Attribution -->
+    <footer class="text-xs text-[var(--muted-foreground)] pt-2 pb-4 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        資料來源：<a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener" class="text-[var(--link)] underline">NCBI PubMed</a>（請參閱 <a href="https://pubmed.ncbi.nlm.nih.gov/disclaimer/" target="_blank" rel="noopener" class="text-[var(--link)] underline">PubMed 免責聲明</a>與各篇文獻原授權條款）。持續時間欄位嚴格依原文摘要報導內容標註。
+      </div>
+      <div class="font-mono">每週一 09:00 自動同步更新</div>
+    </footer>
+  </div>
+
+  <!-- Mobile Detail Modal -->
+  <div id="mobile-modal" class="hidden fixed inset-0 z-50 bg-[var(--background)] overflow-y-auto p-3 sm:p-5 lg:hidden">
+    <div class="max-w-2xl mx-auto bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-[var(--border)]">
+        <span class="text-xs font-semibold text-[var(--muted-foreground)]">文獻詳細資料</span>
+        <button id="btn-close-modal" type="button" class="text-xs px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)]">返回列表</button>
+      </div>
+      <div id="detail-content-mobile"></div>
+    </div>
+  </div>
+
+  <script>
+    const RECORDS = [
+  {
+    "PMID": "42785104",
+    "DOI": "10.1016/j.tice.2026.103979",
+    "Year": "2027",
+    "PubDate": "2027 Feb",
+    "Title": "Diabetic serum preconditioning augments human umbilical cord mesenchymal stem cell secretome therapeutic efficacy in reversing insulin resistance in 3T3-L1 adipocytes.",
+    "Journal": "Tissue & cell",
+    "MSC_Source": "Human umbilical cord MSCs (hUCMSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "生物基質／維生素與體液",
+    "Additive_Name": "Diabetic serum (DS) preconditioning",
+    "Concentration_Duration": "Pooled donor serum preconditioning",
+    "Product_Form": "分泌體／條件培養基 (Secretome)",
+    "Altered_Genes_Pathways": "分泌體 ↓ IL-6, IL-8, TNF-α, M-CSF；↑ G-CSF, GM-CSF, HGF, SCF, FGF-basic；標的脂肪細胞 ↑ Pparg, Slc2a4；↓ Ikbkb, p-IRS-1 (Ser307)",
+    "Efficacy_Change": "提升 MSC 代謝活性與 S 期進程，增強分泌體抗發炎、促血管新生、抗氧化與逆轉胰島素阻抗功效",
+    "Effect_Duration": "以預處理後收集之分泌體作用於 3T3-L1 胰島素阻抗模型；摘要未報導母細胞表型維持時長",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Type 2 Diabetes Mellitus (3T3-L1 insulin-resistant adipocytes & YSM angiogenesis)",
+    "Key_Findings": "以糖尿病微環境血清預處理 UCMSC 可誘導疾病適應性分泌體，顯著降低脂質堆積並恢復胰島素敏感性。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42785104/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42349124",
+    "DOI": "10.1016/j.bbrc.2026.154148",
+    "Year": "2026",
+    "PubDate": "2026 Sep 03",
+    "Title": "Astragaloside II-preconditioned bone marrow mesenchymal stem cells attenuate sepsis-induced acute lung injury by restoring mitochondrial function via NRF2/PGC-1α pathway activation.",
+    "Journal": "Biochemical and biophysical research communications",
+    "MSC_Source": "Mouse bone marrow MSCs (BMSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Astragaloside II (ASII, 黃耆皂苷 II)",
+    "Concentration_Duration": "Preconditioning",
+    "Product_Form": "活細胞 (Live BMSCs)",
+    "Altered_Genes_Pathways": "活化 NRF2/PGC-1α/Nrf1/Tfam 軸；↑ Mfn2, TIPE2；↓ Fis1, TNF-α, IL-1β, IL-6",
+    "Efficacy_Change": "增強 BMSC 存活、遷移與抗凋亡能力，恢復肺泡細胞粒線體動態與生合成，顯著緩解敗血症急性肺損傷與肺水腫",
+    "Effect_Duration": "於 CLP 敗血症急性肺損傷模型顯著保護粒線體並降發炎；屬急性模型，摘要未標註長期持續天數",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "CLP sepsis-induced acute lung injury (mice & MLE-12 cells)",
+    "Key_Findings": "黃耆皂苷 II 透過 NRF2/PGC-1α 粒線體保護機制強化 BMSC 治療敗血症肺損傷效能（可被 NRF2 抑制劑 ML385 抵銷）。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42349124/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42752324",
+    "DOI": "10.55563/clinexprheumatol/xxohh8",
+    "Year": "2026",
+    "PubDate": "2026 Sep 02",
+    "Title": "Functional alterations of peripheral blood-derived mesenchymal stem cells in erosive hand osteoarthritis: modulation by resveratrol.",
+    "Journal": "Clinical and experimental rheumatology",
+    "MSC_Source": "Human peripheral blood-derived MSCs (PB-MSCs from EHOA patients)",
+    "Cell_Type_Group": "HF-MSC / PB-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Resveratrol (白藜蘆醇)",
+    "Concentration_Duration": "Preconditioning during in vitro expansion/differentiation",
+    "Product_Form": "活細胞 (Patient PB-MSCs)",
+    "Altered_Genes_Pathways": "↑ CD44, CD49c, CD151（軟骨潛能標記）、調控自噬相關標記、↓ 細胞凋亡",
+    "Efficacy_Change": "部分修復侵蝕性手部骨關節炎患者自體 PB-MSC 之存活率、軟骨分化與胞外基質生成能力",
+    "Effect_Duration": "於體外擴增與成軟骨分化期間改善存活與基質沉積；摘要未報導撤除白藜蘆醇後之持續性",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Erosive hand osteoarthritis (EHOA patient PB-MSCs, in vitro)",
+    "Key_Findings": "白藜蘆醇預處理可改善病患來源退化 PB-MSC 的存活與成軟骨修復潛力。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42752324/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42702357",
+    "DOI": "10.1111/iwj.71029",
+    "Year": "2026",
+    "PubDate": "2026 Sep",
+    "Title": "Berberine-Pretreated Bone Marrow Mesenchymal Stem Cells Accelerate Skin Wound Healing in Rats With Burn Injuries.",
+    "Journal": "International wound journal",
+    "MSC_Source": "Bone marrow MSCs (BMSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Berberine (BBR, 小檗鹼)",
+    "Concentration_Duration": "Preconditioning prior to CM collection",
+    "Product_Form": "分泌體／條件培養基 (CM Gel)",
+    "Altered_Genes_Pathways": "活化 PI3K/AKT/eNOS 訊號（↑ p-PI3K, p-AKT, eNOS）；↑ Collagen I, Collagen III, CD31",
+    "Efficacy_Change": "條件培養基凝膠顯著加速燒燙傷傷口癒合、表皮再生、膠原排列與微血管密度（優於未處理 BMSC-CM 與銀磺胺嘧啶）",
+    "Effect_Duration": "燒燙傷模型持續追蹤至第 21 天（Day 21）仍維持顯著膠原重塑與 PI3K/AKT/eNOS 促血管新生優勢",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Burn skin wound healing (Wistar rats)",
+    "Key_Findings": "小檗鹼預處理 BMSC 之無細胞條件培養基透過 PI3K/AKT/eNOS 促血管新生與膠原重塑，展現優異燒燙傷修復藥效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42702357/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43131977",
+    "DOI": "10.1016/j.tice.2026.104196",
+    "Year": "2026",
+    "PubDate": "2026 Nov 30",
+    "Title": "Quercetin and hypoxia-preconditioned mesenchymal stem cell-derived extracellular vesicles attenuate inflammation and oxidative stress in acute respiratory distress syndrome.",
+    "Journal": "Tissue & cell",
+    "MSC_Source": "Human Wharton's Jelly MSCs (hWJ-MSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "CoCl2 (hypoxia mimetic) [+ Quercetin combination]",
+    "Concentration_Duration": "CoCl2 hypoxic preconditioning prior to EV isolation",
+    "Product_Form": "外泌體／胞外囊泡 (EVs)",
+    "Altered_Genes_Pathways": "標的 AT2 細胞 ↓ IL-6, IL-1β, TNF-α, NO；↑ SOD1, Nrf2",
+    "Efficacy_Change": "抑制 LPS 誘導之肺泡上皮發炎反應並恢復抗氧化防禦基因表現",
+    "Effect_Duration": "缺氧模擬預處理後分離之 EV 用於 LPS 肺泡細胞模型；摘要未報導 CoCl2 撤除後母細胞缺氧記憶時長",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Acute respiratory distress syndrome (ARDS, LPS-stimulated human AT2 cells)",
+    "Key_Findings": "以氯化鈷（CoCl2）化學模擬缺氧預處理 hWJ-MSC 所取得之 EV，單用或併用槲皮素皆可調降促炎基因並上調 SOD1/Nrf2。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43131977/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43098995",
+    "DOI": "10.1038/s41368-026-00476-x",
+    "Year": "2026",
+    "PubDate": "2026 Nov 26",
+    "Title": "Glutamine-αKG metabolism orchestrates the H3K27me3-to-H3K27ac switch to control the immunomodulatory function of dental pulp stem cells.",
+    "Journal": "International journal of oral science",
+    "MSC_Source": "Dental pulp stem cells (DPSCs)",
+    "Cell_Type_Group": "DPSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Glutamine / α-Ketoglutarate (αKG)",
+    "Concentration_Duration": "Metabolic priming with αKG",
+    "Product_Form": "活細胞 (Live DPSCs)",
+    "Altered_Genes_Pathways": "JMJD3 依賴性 H3K27me3 去甲基化 + 檸檬酸/Acetyl-CoA 促 H3K27ac 表觀切換 → ↑ TGF-β1, PTGS2, TSG6",
+    "Efficacy_Change": "大幅強化 DPSC 免疫調節能力與急性結腸炎、急性肺損傷治療效果",
+    "Effect_Duration": "透過 JMJD3 促 H3K27me3→H3K27ac 表觀遺傳開關「穩定維持」TGF-β1/PTGS2/TSG6 抗發炎基因表現，於急性結腸炎與肺損傷具持久免疫調節效能",
+    "Duration_Tag": "表觀／體內持久證據",
+    "Disease_Model": "Acute colitis & acute lung injury (mouse models)",
+    "Key_Findings": "揭示麩醯胺酸-αKG 代謝軸驅動 H3K27me3→H3K27ac 表觀遺傳開關，穩定開啟 TGF-β1/PTGS2/TSG6 抗發炎基因表現。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43098995/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43068914",
+    "DOI": "10.1002/advs.78809",
+    "Year": "2026",
+    "PubDate": "2026 Nov 22",
+    "Title": "Inflammation-Licensed MSCs Attenuate Acute Spinal Cord Injury by Suppressing NET Formation and Limiting Neutrophil Recruitment.",
+    "Journal": "Advanced science (Weinheim, Baden-Wurttemberg, Germany)",
+    "MSC_Source": "Human umbilical cord MSCs (hUCMSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "TNF-α + IL-1β + IL-6 (Disease-context inflammatory licensing, TIIMSCs)",
+    "Concentration_Duration": "Cytokine cocktail licensing",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ COX2 (PTGS2) → ↑ PGE2；經嗜中性球 EP4/PKA 抑制 ERK 磷酸化；調降微膠細胞趨化程式",
+    "Efficacy_Change": "延長體內存留時間、抑制嗜中性球胞外陷阱（NET）形成與嗜中性球浸潤，顯著改善急性脊髓損傷功能恢復",
+    "Effect_Duration": "三因子發炎預刺激顯著延長移植後 MSC 體內存留時間（prolonged in vivo persistence），持續抑制急性 SCI 期 NET 形成",
+    "Duration_Tag": "表觀／體內持久證據",
+    "Disease_Model": "Acute spinal cord injury (SCI mouse model)",
+    "Key_Findings": "三因子發炎預刺激（TNF-α/IL-1β/IL-6）透過 COX2-PGE2-EP4/PKA 抑制 NET 形成並重編程微膠細胞，突破急性 SCI 移植存活瓶頸。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43068914/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43034239",
+    "DOI": "10.1007/s00125-026-06918-9",
+    "Year": "2026",
+    "PubDate": "2026 Nov 14",
+    "Title": "Dual stimulation of Wnt and IFN-γ pathways in human bone marrow-derived multipotent stromal cells produces an activated secretome that modulates autoimmune diabetes in NOD mice.",
+    "Journal": "Diabetologia",
+    "MSC_Source": "Human bone marrow MSCs (hBM-MSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "複合配方（小分子＋蛋白／輔酶）",
+    "Additive_Name": "CHIR99021 (Wnt agonist) + IFN-γ (COMBO licensing)",
+    "Concentration_Duration": "24 h",
+    "Product_Form": "分泌體／條件培養基 (Conditioned Media)",
+    "Altered_Genes_Pathways": "分泌體獨特上調免疫耐受因子 CD274/PD-L1, CCL7, IDO1；修復蛋白 MET, TYMP；ECM 重塑 CTSB, CTSS, CTSL",
+    "Efficacy_Change": "擴增脾臟與胰臟 FoxP3+ Treg、延緩高血糖發病 4 週、延長 NOD 小鼠存活期（32 vs 21 天），單用 CHIR 亦可增加 β 細胞量",
+    "Effect_Duration": "24 小時預刺激產出之分泌體於 NOD 小鼠可延緩高血糖發病達 4 週（21 vs 17 週齡），發病後延長存活至 32±2 天（對照 21±3 天）",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Type 1 autoimmune diabetes (NOD mice)",
+    "Key_Findings": "Wnt 活化劑 CHIR99021 併用 IFN-γ 雙重預刺激 24 小時，可同步產出兼具再生與免疫耐受（PD-L1/IDO1）的活性分泌體。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43034239/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43002947",
+    "DOI": "10.1016/j.tice.2026.104102",
+    "Year": "2026",
+    "PubDate": "2026 Nov 04",
+    "Title": "Possible therapeutic effects of native ADMSCs versus CSF preconditioned ADMSCs against colchicine-induced hippocampal damage in Wistar rats.",
+    "Journal": "Tissue & cell",
+    "MSC_Source": "Adipose-derived MSCs (ADMSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "生物基質／維生素與體液",
+    "Additive_Name": "Cerebrospinal fluid (CSF)",
+    "Concentration_Duration": "CSF preconditioning prior to injection",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "調節海馬迴 CA1/DG 區 TNF-α 與 Doublecortin (DCX) 表現",
+    "Efficacy_Change": "比未處理 ADMSC 更顯著改善空間工作記憶與海馬迴神經元結構保護",
+    "Effect_Duration": "細胞注射後第 3 週評估仍顯著維持空間工作記憶改善與海馬迴保護效果",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Colchicine-induced Alzheimer's-like hippocampal damage (Wistar rats)",
+    "Key_Findings": "以腦脊髓液（CSF）預處理 ADMSC 可顯著提升其神經保護與認知改善療效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43002947/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43040568",
+    "DOI": "10.1002/ame2.70296",
+    "Year": "2026",
+    "PubDate": "2026 Nov",
+    "Title": "Metformin preconditioning potentiates the remyelinating effects of adipose-derived mesenchymal stem cells associated with decorin upregulation in a cuprizone model of demyelination.",
+    "Journal": "Animal models and experimental medicine",
+    "MSC_Source": "Adipose-derived MSCs (ADMSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Metformin",
+    "Concentration_Duration": "1 mmol/L, 24 h",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ CXCR4, SDF-1α（遷移歸巢軸）、↑ Decorin (DCN), MBP；↓ TGF-β, CTGF, Piezo1, NG2",
+    "Efficacy_Change": "提升 ADMSC 遷移歸巢能力並經 DCN 抑制 TGF-β/CTGF 軸，顯著促進脫髓鞘模型再髓鞘化",
+    "Effect_Duration": "1 mM 二甲雙胍預處理 24 小時後移植，於 Cuprizone 脫髓鞘模型中促進長期再髓鞘化；摘要未單獨測撤藥後基因衰退曲線",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Cuprizone-induced CNS demyelination / Multiple Sclerosis (C57BL/6 mice)",
+    "Key_Findings": "1 mM 二甲雙胍預處理 24 小時可同時強化 CXCR4/SDF-1α 歸巢軸與 DCN 表現，重塑微環境以促進再髓鞘化。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43040568/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42603245",
+    "DOI": "10.1007/s12015-026-11215-4",
+    "Year": "2026",
+    "PubDate": "2026 Nov",
+    "Title": "Extracellular Vesicles Derived from Resveratrol-Treated BMSCs Promote the Repair of Bone Defects in Osteoporotic Rats.",
+    "Journal": "Stem cell reviews and reports",
+    "MSC_Source": "Bone marrow MSCs (BMSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Resveratrol (白藜蘆醇)",
+    "Concentration_Duration": "Stimulation prior to EV isolation",
+    "Product_Form": "外泌體／胞外囊泡 (EVs)",
+    "Altered_Genes_Pathways": "EV 貨物 ↓ miR-19a-3p, ↑ PC-3p-83,608 → 解除抑制並上調 RAF1 與 RUNX2",
+    "Efficacy_Change": "Res-EVs 顯著增強成骨分化並加速骨質疏鬆大鼠骨缺損修復",
+    "Effect_Duration": "Res-EVs 於骨質疏鬆大鼠骨缺損模型促進成骨與骨折修復；摘要未標註白藜蘆醇撤除後 EV 貨物變化持續時間",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Osteoporotic bone defect / fracture (rat)",
+    "Key_Findings": "白藜蘆醇刺激可重塑 BMSC-EV 之 miRNA 貨物，經由下調 miR-19a-3p 與活化 RAF1/RUNX2 軸促進骨質疏鬆骨折癒合。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42603245/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42106917",
+    "DOI": "10.1002/jev2.70285",
+    "Year": "2026",
+    "PubDate": "2026 May",
+    "Title": "The Small Molecule H89 Facilitates Mesenchymal Stem Cell-derived Extracellular Vesicle Release and Optimizes Therapeutic Efficacy in Liver Regeneration.",
+    "Journal": "Journal of extracellular vesicles",
+    "MSC_Source": "Human umbilical cord MSCs (hUCMSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "H89 (PKA/mTORC1 modulator)",
+    "Concentration_Duration": "Small-molecule pretreatment prior to EV isolation",
+    "Product_Form": "外泌體／胞外囊泡 (EVs)",
+    "Altered_Genes_Pathways": "↑ GABARAPL1 → 抑制 mTORC1 促 amphisome/SNARE 釋放 EV；改變 EV 貨物並活化 RELA/miR-29a 軸",
+    "Efficacy_Change": "顯著提升 MSC-EV 產量、增強增殖活性並透過調控肝星狀細胞穩態加速肝臟再生",
+    "Effect_Duration": "透過上調 GABARAPL1 抑制 mTORC1 提升 EV 產量並重塑 RELA/miR-29a 貨物；摘要未標註撤除 H89 後母細胞釋放持續時長",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Liver regeneration",
+    "Key_Findings": "小分子 H89 一舉同時提升 hUCMSC-EV 產量與品質，經由 GABARAPL1/mTORC1 促分泌與 RELA/miR-29a 軸強化肝再生療效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42106917/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42380169",
+    "DOI": "10.1038/s41598-026-58275-7",
+    "Year": "2026",
+    "PubDate": "2026 Jun 30",
+    "Title": "Rapamycin and nicotinamide treatment attenuates senescence-associated features in mesenchymal stromal cells isolated from elderly donors by modulating autophagy.",
+    "Journal": "Scientific reports",
+    "MSC_Source": "Aged donor-derived MSCs",
+    "Cell_Type_Group": "Mixed / Aged Donor MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "複合配方（小分子＋蛋白／輔酶）",
+    "Additive_Name": "Rapamycin + Nicotinamide (NAM)",
+    "Concentration_Duration": "Rapamycin 10 nM + NAM 5 mM for 1 culture passage",
+    "Product_Form": "活細胞 (Rejuvenated Live MSCs)",
+    "Altered_Genes_Pathways": "↓ p16, p21, IL-1β, IL-6 (SASP), SA-β-gal, ROS；調控 AMPK / mTORC1 / mTORC2 與自噬",
+    "Efficacy_Change": "逆轉高齡供體 MSC 衰老特徵、恢復複製擴增能力並改善成骨分化潛能",
+    "Effect_Duration": "單一繼代短期處理即可緩解衰老特徵；作者明確指出「長期穩定性與體內持續時間仍需後續臨床前研究確認」",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Elderly autologous MSC rejuvenation (in vitro)",
+    "Key_Findings": "單一繼代短期添加低劑量雷帕黴素（10 nM）併用菸鹼醯胺（5 mM），可藉由 AMPK-mTOR-自噬軸顯著改善老化 MSC 品質。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42380169/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42324293",
+    "DOI": "10.1038/s41598-026-58433-x",
+    "Year": "2026",
+    "PubDate": "2026 Jun 21",
+    "Title": "Melatonin-treated bone marrow mesenchymal stem cell-derived exosomes reverse liver fibrosis induced by CCl4 in male wistar albino rats.",
+    "Journal": "Scientific reports",
+    "MSC_Source": "Bone marrow MSCs (BM-MSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Melatonin",
+    "Concentration_Duration": "Pretreatment prior to exosome isolation",
+    "Product_Form": "外泌體／胞外囊泡 (Exosomes)",
+    "Altered_Genes_Pathways": "↑ SOD, Nrf2, IL-10；↓ TNF-α, IL-17, NF-κB (p50/p65), p53, Bax, caspase-3, TGF-β, SMAD3, Collagen I, miRNA-196",
+    "Efficacy_Change": "外泌體（MT/Exos）顯著逆轉 CCl4 肝纖維化、恢復白蛋白與肝功能指數並減少膠原沉積",
+    "Effect_Duration": "體內每週兩次靜脈給藥持續 4 週（100 µg/rat），顯著逆轉 CCl4 肝纖維化並改善肝功能",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "CCl4-induced liver fibrosis (Wistar rats)",
+    "Key_Findings": "褪黑激素預處理 BM-MSC 所分泌之外泌體具有多重抗氧化、抗發炎、抗凋亡與抑制 TGF-β/SMAD3 抗纖維化效能。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42324293/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42417943",
+    "DOI": "10.1007/s11033-026-12051-y",
+    "Year": "2026",
+    "PubDate": "2026 Jul 08",
+    "Title": "Astragaloside IV pretreatment enhances the therapeutic efficacy of bone marrow mesenchymal stem cells in murine fulminant hepatic failure.",
+    "Journal": "Molecular biology reports",
+    "MSC_Source": "Bone marrow MSCs (BMSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Huangqi injection (HQI) / Astragaloside IV (AS-IV, 黃耆甲苷)",
+    "Concentration_Duration": "Culture medium supplementation / pretreatment",
+    "Product_Form": "活細胞 (Live BMSCs)",
+    "Altered_Genes_Pathways": "↑ 幹性相關基因表現、促進 G1→S/G2 細胞週期進程、↓ LPS 凋亡；體內 ↓ ALT, TBIL, IL-6",
+    "Efficacy_Change": "提升 BMSC 存活與幹性，並於暴發性肝衰竭模型展現優於未處理組的保肝與抗肝細胞凋亡效果",
+    "Effect_Duration": "暴發性肝衰竭急性模型評估點為移植後 4 小時（ALT/TBIL/IL-6 與肝細胞凋亡顯著改善）；未評估長期持久性",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "D-GalN/LPS-induced fulminant hepatic failure (mice)",
+    "Key_Findings": "黃耆注射液及其主要活性成分黃耆甲苷（AS-IV）預處理可同步提升 BMSC 增殖幹性與急性肝衰竭治療效能。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42417943/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43219179",
+    "DOI": "10.2174/011574888X528396261209102132",
+    "Year": "2026",
+    "PubDate": "2026 Dec 17",
+    "Title": "Lipopolysaccharide Preconditioning as a Strategy to Reprogram Mesenchymal Stem Cells and Derived Extracellular Vesicles: Molecular Mechanisms, Translational Optimization, and Clinical Perspectives.",
+    "Journal": "Current stem cell research & therapy",
+    "MSC_Source": "MSCs & MSC-EVs (Review)",
+    "Cell_Type_Group": "Mixed / Review",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "Lipopolysaccharide (LPS)",
+    "Concentration_Duration": "Dose/time/source-dependent (Review)",
+    "Product_Form": "活細胞與 EVs (MSCs & EVs)",
+    "Altered_Genes_Pathways": "TLR4 → MyD88 / TRIF 訊號軸、細胞代謝與表觀遺傳重編程、EV cargo 重塑",
+    "Efficacy_Change": "依劑量、暴露時間與 MSC 來源可轉向抗發炎、保護性或修復性表型；需嚴控殘留內毒素 QC",
+    "Effect_Duration": "綜述指出 LPS 透過表觀遺傳與代謝重編程影響持續性，實際持續時間依細胞來源、劑量與暴露時長而異",
+    "Duration_Tag": "表觀／體內持久證據",
+    "Disease_Model": "Translational / Regenerative medicine (Review)",
+    "Key_Findings": "系統回顧 LPS 預處理如何透過 TLR4-MyD88/TRIF 重編程 MSC 與 EV 貨物組成，提出來源與情境特異性最佳化與內毒素品管框架。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43219179/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43203417",
+    "DOI": "10.1007/s11626-026-01275-8",
+    "Year": "2026",
+    "PubDate": "2026 Dec 17",
+    "Title": "Comparison of conventional two-dimensional and platelet lysate gel-based three-dimensional culture on the immunophenotype and stemness of human hair follicle-derived mesenchymal stem cells.",
+    "Journal": "In vitro cellular & developmental biology. Animal",
+    "MSC_Source": "Human hair follicle-derived MSCs (HF-MSCs)",
+    "Cell_Type_Group": "HF-MSC / PB-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "生物基質／維生素與體液",
+    "Additive_Name": "Platelet lysate (PL) 3D gel",
+    "Concentration_Duration": "Up to 5 days",
+    "Product_Form": "活細胞 (Live MSCs, 3D Gel)",
+    "Altered_Genes_Pathways": "↓ CD105, NANOG, KLF4; unchanged C-MYC, SOX2, OCT4",
+    "Efficacy_Change": "提高細胞增殖速率並保留成骨、成軟骨與成脂三系分化潛能",
+    "Effect_Duration": "PL 3D 凝膠結構與促增殖效應持續整個 5 天培養期；摘要未測定轉回 2D 後之持久性",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "In vitro 3D culture characterization",
+    "Key_Findings": "血小板裂解液（PL）3D 凝膠培養相較傳統 2D 顯著促進 HF-MSC 增殖，調降 CD105 與部分幹性基因（NANOG、KLF4），但維持核心多能性因子與三系分化能力。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43203417/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43063776",
+    "DOI": "10.1016/j.bbrc.2026.154873",
+    "Year": "2026",
+    "PubDate": "2026 Dec 17",
+    "Title": "Cytokine-primed mesenchymal stem cells enhance macrophage defense against Mycobacterium tuberculosis.",
+    "Journal": "Biochemical and biophysical research communications",
+    "MSC_Source": "Human MSCs",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IL-1β or IFN-γ",
+    "Concentration_Duration": "Not specified in abstract",
+    "Product_Form": "活細胞 (Live MSCs, Transwell)",
+    "Altered_Genes_Pathways": "↑ NOXO1, TP53AIP1, GBP1, GBP4, CXCL9, CXCL10; IL-1β: ↑ TNF-α, NLRP3, caspase-1, GSDMD-N; IFN-γ: ↑ IL-1β/IL-6/IL-18/TNF-α, JAK-STAT/lysosomal pathways, ↓ NLRP3/caspase-1/GSDMD-N",
+    "Efficacy_Change": "顯著增強巨噬細胞抗菌防禦力並降低胞內結核分枝桿菌（M. tb）負荷",
+    "Effect_Duration": "體外 Transwell 共培養即時抗菌效應；摘要未單獨測定撤除細胞激素後之持續時間",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Tuberculosis (M. tb-infected THP-1 macrophages, transwell)",
+    "Key_Findings": "IL-1β 或 IFN-γ 預刺激（priming）皆可強化 MSC 調節巨噬細胞清除結核菌的宿主導向治療效果，兩者分別透過 ROS/焦亡與 JAK-STAT/溶小體轉錄程式發揮作用。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43063776/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43194198",
+    "DOI": "10.1186/s13287-026-05386-7",
+    "Year": "2026",
+    "PubDate": "2026 Dec 15",
+    "Title": "Targeting AMPK and necroptosis to amplify cerebroprotection: boosted effect of interferon gamma-preconditioned umbilical cord mesenchymal stromal cells in cerebral ischemia-reperfusion.",
+    "Journal": "Stem cell research & therapy",
+    "MSC_Source": "Umbilical cord matrix-derived MSCs (UC-MSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IFN-γ",
+    "Concentration_Duration": "Not specified in abstract",
+    "Product_Form": "活細胞與分泌體 (MSCs & CM)",
+    "Altered_Genes_Pathways": "↑ p-AMPK, GSH, SOD, GFAP; ↓ p-RIPK3, p-MLKL (necroptosis), p-NF-κB p65, TNF-α, IL-18, MDA",
+    "Efficacy_Change": "顯著強化腦保護、抗氧化、抗發炎與抑制壞死性凋亡（necroptosis），並促進海馬迴 CA1 區精準再生",
+    "Effect_Duration": "腦缺血再灌流模型中展現顯著海馬迴 CA1 保護與再生；摘要未報導撤除 IFN-γ 後基因改變持續天數",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Cerebral ischemia-reperfusion injury (BCAO model)",
+    "Key_Findings": "IFN-γ 預處理的 UC-MSC 及其分泌體（conditioned media）透過活化 AMPK 與抑制 RIPK3/MLKL 壞死性凋亡路徑，展現優於未處理組的神經保護與 CA1 區再生功效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43194198/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43016654",
+    "DOI": "10.1007/s10616-026-01109-1",
+    "Year": "2026",
+    "PubDate": "2026 Dec",
+    "Title": "Neuroprotective potential of EGF-treated bone marrow mesenchymal stromal cells in trimethyltin-induced neurodegeneration: in vitro and in vivo studies.",
+    "Journal": "Cytotechnology",
+    "MSC_Source": "Bone marrow MSCs (BM-MSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "Epidermal Growth Factor (EGF)",
+    "Concentration_Duration": "10 ng/mL",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ BDNF, NGF, Nestin；↓ TNF-α, NFL, MAPT / p-Tau",
+    "Efficacy_Change": "誘導類神經元形態，顯著改善空間學習、記憶與神經肌肉表現，優於未處理 BM-MSC",
+    "Effect_Duration": "鞘內移植於 TMT 神經退化大鼠模型維持認知改善與神經營養表現；摘要未標註具體撤除後持久天數",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Trimethyltin (TMT)-induced neurodegeneration (rat)",
+    "Key_Findings": "10 ng/mL EGF 預處理維持 BM-MSC 存活率，並透過上調神經營養因子（BDNF/NGF/Nestin）與抑制神經發炎及 Tau 磷酸化，顯著強化神經保護療效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43016654/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42866593",
+    "DOI": "10.1016/j.mtbio.2026.103706",
+    "Year": "2026",
+    "PubDate": "2026 Dec",
+    "Title": "Adhesive cationic hyaluronic acid loading with small extracellular vesicles from IL-6 activated mesenchymal stem cells improves repair of corrosive esophageal injury.",
+    "Journal": "Materials today. Bio",
+    "MSC_Source": "Umbilical cord MSCs (UC-MSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IL-6",
+    "Concentration_Duration": "Pretreatment before sEV isolation",
+    "Product_Form": "外泌體／胞外囊泡 (sEVs@Hydrogel)",
+    "Altered_Genes_Pathways": "巨噬細胞極化轉向抗發炎 M2 表型、抗氧化與抗纖維化重塑路徑",
+    "Efficacy_Change": "IL-6 活化後產生的 sEV（E-sEVs）比未處理 sEV 更能促進纖維母細胞遷移、內皮侵襲，減少食道發炎、纖維化與狹窄",
+    "Effect_Duration": "結合陽離子玻尿酸水凝膠強化局部滯留，於大鼠腐蝕性食道損傷顯著減少纖維化與狹窄；摘要未標註母細胞持續期",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Corrosive esophageal injury (rat)",
+    "Key_Findings": "IL-6 預處理 UC-MSC 所分泌之強化型小胞外囊泡結合陽離子玻尿酸水凝膠，大幅改善腐蝕性食道損傷修復。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42866593/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42585995",
+    "DOI": "10.1016/j.bioadv.2026.215103",
+    "Year": "2026",
+    "PubDate": "2026 Dec",
+    "Title": "Temporal regulation of ascorbic acid synergizes with matrix microenvironment directs chondrogenic commitment and limits hypertrophic differentiation.",
+    "Journal": "Biomaterials advances",
+    "MSC_Source": "MSCs",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "生物基質／維生素與體液",
+    "Additive_Name": "Ascorbic acid (Vitamin C) + decellularized ECM (dE)",
+    "Concentration_Duration": "Concurrent during expansion (temporal-dependent)",
+    "Product_Form": "活細胞 (Chondroprogenitors)",
+    "Altered_Genes_Pathways": "維持 TGF-β receptor I、↓ 內源性 TGF-β1、↓ MMP13, IL-1β（抑制肥大與基質降解）",
+    "Efficacy_Change": "協同強化抗氧化力與透明軟骨分化承諾、抑制軟骨肥大；但若「先行」AA 預處理反而逆轉益處並加劇肥大",
+    "Effect_Duration": "具嚴格時間序依賴性：同步 dE+AA 可於後續成軟骨誘導期維持 TGF-βRI 並抑制肥大；若先行預處理則效應反轉喪失",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Articular cartilage engineering (in vitro)",
+    "Key_Findings": "維生素 C 與脫細胞基質需「同步」使用才能最佳化典型 TGF-β 訊號並抑制肥大，凸顯培養添加物具備嚴格的時間序依賴性。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42585995/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43065069",
+    "DOI": "10.1186/s13287-026-05273-1",
+    "Year": "2026",
+    "PubDate": "2026 Aug 27",
+    "Title": "Hypoxia combined with vitamin C and N-acetylcysteine attenuates telomere shortening and replicative senescence in human umbilical cord mesenchymal stem cells.",
+    "Journal": "Stem cell research & therapy",
+    "MSC_Source": "Human umbilical cord MSCs (hUC-MSCs, 3 donors)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "複合配方（小分子＋蛋白／輔酶）",
+    "Additive_Name": "5% O2 Hypoxia + Vitamin C + N-acetylcysteine (NAC)",
+    "Concentration_Duration": "5% O2 + VC (20 μg/mL) + NAC (1 mM) 從 P3 持續培養至 P10",
+    "Product_Form": "活細胞 (Long-term expanded hUC-MSCs)",
+    "Altered_Genes_Pathways": "富集 HIF-1, AMPK, 穀胱甘肽代謝, DNA 修復與端粒維持路徑；↑ RTEL1, CTC1, WRN；↓ 發炎與衰老訊號（敲降 RTEL1 會 ↑ p21 與 SA-β-gal）",
+    "Efficacy_Change": "維持高增殖力與三系分化、提高 GSH/GSSG 比值，在不激活端粒酶下顯著減緩端粒縮短與無訊號端粒末端（Q-FISH）",
+    "Effect_Duration": "**跨 10 代長期抗衰老實證**：從 P3 至 P10 連續 7 個繼代穩定減緩端粒縮短與複製衰老（依賴 RTEL1）",
+    "Duration_Tag": "表觀／體內持久證據",
+    "Disease_Model": "Long-term hUC-MSC expansion P3–P10 (3 donors, RNA-seq + Q-FISH)",
+    "Key_Findings": "2026 新研究：生理低氧合併維生素 C 與 NAC 透過 RTEL1/CTC1/WRN 減緩 hUC-MSC 至 P10 的端粒耗損與衰老。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43065069/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42142461",
+    "DOI": "10.1016/j.bbadis.2026.168290",
+    "Year": "2026",
+    "PubDate": "2026 Aug",
+    "Title": "Pretreatment of ADSCs with resveratrol-functionalized selenium nanoparticles alleviate CCl",
+    "Journal": "Biochimica et biophysica acta. Molecular basis of disease",
+    "MSC_Source": "Adipose-derived MSCs (ADSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Resveratrol-functionalized selenium nanoparticles (Res@SeNPs)",
+    "Concentration_Duration": "Pretreatment prior to co-culture / transplantation",
+    "Product_Form": "活細胞 (Live ADSCs)",
+    "Altered_Genes_Pathways": "抑制 ASK1/JNK/p38 MAPK 路徑、↓ 氧化壓力與細胞凋亡",
+    "Efficacy_Change": "顯著增強 ADSC 緩解 CCl4 肝功能損傷與肝纖維化之療效",
+    "Effect_Duration": "靜脈注射於 CCl4 肝纖維化小鼠顯著減緩纖維化；摘要未標註體內基因改變持續天數",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "CCl4-induced liver fibrosis (mice & BRL-3A cells)",
+    "Key_Findings": "白藜蘆醇功能化奈米硒預處理 ADSC 透過抑制 ASK1/JNK/p38 路徑提升抗肝纖維化藥效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42142461/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "41830881",
+    "DOI": "10.1016/j.phrs.2026.108160",
+    "Year": "2026",
+    "PubDate": "2026 Apr",
+    "Title": "Senkyunolide H potentiates bone marrow-derived mesenchymal stem cells therapy for liver cirrhosis by targeting MAEA to enhance ERK-driven HGF secretion.",
+    "Journal": "Pharmacological research",
+    "MSC_Source": "Bone marrow MSCs (BMSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Senkyunolide H (SNH, from Angelica sinensis 當歸成分)",
+    "Concentration_Duration": "Pharmacological preconditioning",
+    "Product_Form": "活細胞 (Live BMSCs)",
+    "Altered_Genes_Pathways": "結合並穩定 MAEA (E3 ligase) → 促 DUSP6 泛素化降解 → 活化 ERK/STAT3 → ↑ HGF 分泌",
+    "Efficacy_Change": "顯著減輕肝細胞損傷、促進肝細胞增殖並抑制肝硬化膠原沉積",
+    "Effect_Duration": "穩定 E3 連接酶 MAEA 以持續降解 DUSP6 並維持 ERK/STAT3-HGF 分泌，於小鼠肝硬化模型展現顯著抗纖維化療效；摘要未單獨標註撤藥後天數",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Liver cirrhosis (mouse model)",
+    "Key_Findings": "當歸活性小分子 Senkyunolide H 鎖定 MAEA-DUSP6-ERK/STAT3 軸大幅提升 BMSC 旁分泌 HGF 與抗肝硬化療效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/41830881/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "43190087",
+    "DOI": "10.2147/IJN.S660155",
+    "Year": "2026",
+    "PubDate": "2026",
+    "Title": "Engineering a Prussian Blue-Based Photoacoustic Imaging Platform for Stem Cell Tracking and Enhanced Bone Regeneration.",
+    "Journal": "International journal of nanomedicine",
+    "MSC_Source": "Bone marrow MSCs (BMSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "SDF-1 + Prussian blue nanoparticles (PBNPs)",
+    "Concentration_Duration": "Prestimulation + endocytosis loading",
+    "Product_Form": "活細胞 (Engineered Live MSCs)",
+    "Altered_Genes_Pathways": "清除 ROS（抗 H2O2 氧化壓力）、啟動歸巢遷移與成骨分化路徑",
+    "Efficacy_Change": "24 小時遷移率達 72%、8 週臨界骨缺損新骨形成率達 81.4%，並具 21 天光聲影像追蹤能力",
+    "Effect_Duration": "24 小時遷移率達 72%；體內光聲追蹤訊號可持續 21 天；8 週臨界骨缺損新骨形成率達 81.4%",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Rat critical-size calvarial bone defect",
+    "Key_Findings": "SDF-1 預刺激結合普魯士藍奈米粒子（PBNPs）裝載，同時解決 BMSC 歸巢效率差、氧化壓力凋亡與體內追蹤難題，大幅提升骨再生療效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/43190087/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42839313",
+    "DOI": "10.1111/wrr.70214",
+    "Year": "2026",
+    "PubDate": "2026",
+    "Title": "Metformin Enhances the Pro-Regenerative Function of Human Adipose-Derived Stromal Cells for Diabetic Wound Healing.",
+    "Journal": "Wound repair and regeneration : official publication of the Wound Healing Society [and] the European Tissue Repair Society",
+    "MSC_Source": "Human adipose-derived stromal cells (ASCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Metformin",
+    "Concentration_Duration": "Concentration-dependent culture treatment",
+    "Product_Form": "活細胞與分泌體 (ASCs & 3D Scaffold)",
+    "Altered_Genes_Pathways": "↑ VEGF, FGF, CD31；關聯 PI3K-AKT, JAK-STAT, AGE-RAGE 訊號路徑",
+    "Efficacy_Change": "促進 ASC 增殖、纖維母細胞遷移、管腔形成與 3D 支架貼附（高糖環境下部分減弱）",
+    "Effect_Duration": "促進持續性細胞擴增（sustained cell expansion over time）；但暴露於高糖環境下血管新生效應會部分減弱",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Diabetic / chronic wound healing (in vitro & 3D SIS scaffold)",
+    "Key_Findings": "二甲雙胍可誘導 ASC 朝促血管新生與促修復分泌表型轉化，強化慢性傷口與組織工程支架整合潛力。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42839313/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "42591287",
+    "DOI": "10.3389/fcell.2026.1891247",
+    "Year": "2026",
+    "PubDate": "2026",
+    "Title": "Curcumin-preconditioned bone marrow mesenchymal stem cell exosomes ameliorate postmenopausal osteoporosis by activating mitophagy in osteoblast-lineage cells.",
+    "Journal": "Frontiers in cell and developmental biology",
+    "MSC_Source": "Bone marrow MSCs (BMSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Curcumin (薑黃素)",
+    "Concentration_Duration": "Pretreatment prior to exosome purification",
+    "Product_Form": "外泌體／胞外囊泡 (Exosomes)",
+    "Altered_Genes_Pathways": "於成骨譜系細胞活化 PINK1/Parkin 介導之粒線體自噬（mitophagy）",
+    "Efficacy_Change": "增強外泌體成骨效能，顯著提高去卵巢骨鬆小鼠之骨體積與骨小樑厚度（可被 Mdivi1 抵銷）",
+    "Effect_Duration": "系統性給予 Cur-BMSC-Exo 於 OVX 骨質疏鬆小鼠顯著增加骨體積與骨小樑厚度（可被粒線體自噬抑制劑 Mdivi1 抵銷）",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Postmenopausal osteoporosis (OVX mice & scRNA-seq)",
+    "Key_Findings": "薑黃素預處理不改變外泌體物化性質，但賦予其活化成骨細胞 PINK1/Parkin 粒線體自噬之抗骨質疏鬆療效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/42591287/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "41956356",
+    "DOI": "10.1016/j.biocel.2026.106929",
+    "Year": "2026",
+    "PubDate": "2026",
+    "Title": "Autophagy-mediated regulation of hepatic differentiation of human adipose tissue-derived mesenchymal stem cells.",
+    "Journal": "The international journal of biochemistry & cell biology",
+    "MSC_Source": "Human adipose-derived MSCs (AD-MSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Rapamycin (autophagy inducer)",
+    "Concentration_Duration": "50 nM during hepatic differentiation",
+    "Product_Form": "活細胞 (Differentiated Hepatocyte-like)",
+    "Altered_Genes_Pathways": "↑ Beclin-1, LC3B, ATG7；↓ p62（活化巨自噬路徑）",
+    "Efficacy_Change": "強化肝細胞樣分化功能指標（白蛋白與尿素分泌增加、ALT/AST 活性提升）；自噬抑制劑 3-MA 則削弱上述功能",
+    "Effect_Duration": "於 21 天肝向分化週期（Day 0, 7, 14, 21）持續維持自噬活化與白蛋白／尿素功能提升",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Hepatic differentiation (in vitro)",
+    "Key_Findings": "50 nM 雷帕黴素透過活化自噬顯著提升 AD-MSC 分化為功能性肝細胞樣細胞的代謝表現。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/41956356/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "40180273",
+    "DOI": "10.1016/j.ejphar.2025.177574",
+    "Year": "2025",
+    "PubDate": "2025 Jun 05",
+    "Title": "Preconditioning and post-preconditioning states of mesenchymal stem cells with deferoxamine: A comprehensive analysis.",
+    "Journal": "European journal of pharmacology",
+    "MSC_Source": "Human umbilical cord MSCs (hUC-MSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Deferoxamine (DFX, 缺氧模擬鐵螯合劑)",
+    "Concentration_Duration": "最適劑量 150 μM，處理 24 小時（比較有血清 vs 無血清，並追蹤撤藥後狀態）",
+    "Product_Form": "活細胞與分泌體 (Live MSCs & Secretome)",
+    "Altered_Genes_Pathways": "預處理期間 ↑ HIF-1α、↑ 自噬、↑ 分泌體蛋白與抗氧化力；**撤藥後 HIF-1α 與自噬回落至基線**",
+    "Efficacy_Change": "預處理當下可強化代謝適應與抗氧化分泌體（有血清培養基中效應明顯較弱）；但屬暫時性缺氧模擬反應",
+    "Effect_Duration": "**關鍵撤藥衰退實證**：移除 DFX 後，HIF-1α 表現迅速恢復正常、正向效應減弱、自噬回落至基線，證實 DFX 預處理屬「短暫可逆效應」",
+    "Duration_Tag": "撤除後衰退／短暫效應",
+    "Disease_Model": "Preconditioning vs post-preconditioning washout analysis (in vitro)",
+    "Key_Findings": "2025 撤藥持久性代表作：150 μM DFX/24 h 雖能短暫拉升 HIF-1α 與自噬，但一撤藥效應即消退，且受血清干擾。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/40180273/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "41387895",
+    "DOI": "10.1186/s13287-025-04801-9",
+    "Year": "2025",
+    "PubDate": "2025 Dec 12",
+    "Title": "Low dose IFNγ remodels enhancer landscape to potentiate mesenchymal stromal cell activation.",
+    "Journal": "Stem cell research & therapy",
+    "MSC_Source": "Human adipose-derived MSCs (hAD-MSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "Low-dose IFN-γ (低劑量干擾素-γ)",
+    "Concentration_Duration": "梯度濃度 0, 1, 5, 10, 50, 100 ng/mL，處理 48 小時（48 h）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "僅需 1 ng/mL 即重塑染色質：↓ SWI/SNF 複合體、開放免疫反應增強子（IRF motif）、關閉增殖相關增強子（AP-1 motif）；↑ 免疫基因、↓ 細胞週期基因",
+    "Efficacy_Change": "極低劑量（1 ng/mL）已足以啟動完整免疫轉錄與表觀遺傳重編程，無需傳統高劑量，同時伴隨細胞週期抑制",
+    "Effect_Duration": "**表觀遺傳增強子重塑（ATAC-seq）**：48 h 低劑量 IFN-γ 選擇性開啟 IRF 免疫增強子並關閉 AP-1 增殖區域（持久機制基礎，臨床效力待驗）",
+    "Duration_Tag": "表觀／體內持久證據",
+    "Disease_Model": "RNA-seq + ATAC-seq epigenetic enhancer profiling (in vitro)",
+    "Key_Findings": "2025 表觀突破：僅 1 ng/mL IFN-γ 處理 48 h 即可重塑 MSC 增強子地景，精準開啟免疫基因並暫停增殖。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/41387895/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "40753358",
+    "DOI": "10.1007/s10735-025-10541-0",
+    "Year": "2025",
+    "PubDate": "2025 Aug 02",
+    "Title": "Resveratrol pretreatment improved the function of mesenchymal stem cells in the recovery of spinal cord injury by stimulating the secretion of nerve growth factor.",
+    "Journal": "Journal of molecular histology",
+    "MSC_Source": "Rat adipose-derived MSCs (AD-MSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Resveratrol (白藜蘆醇)",
+    "Concentration_Duration": "0.2 μM Resveratrol 預處理 AD-MSC（SCI 後 30 分鐘原位注射）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ Nerve Growth Factor (NGF) 上清液分泌量",
+    "Efficacy_Change": "脊髓損傷後第 4 週平均運動功能評分顯著優於對照組，改善脊髓組織修復",
+    "Effect_Duration": "移植後持續追蹤 4 週（4 weeks）運動功能恢復，第 4 週達顯著改善",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Weight-drop spinal cord injury (SCI, rat)",
+    "Key_Findings": "極低濃度 0.2 μM 白藜蘆醇即可刺激 AD-MSC 分泌 NGF，於 4 週追蹤期顯著改善脊髓損傷運動功能。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/40753358/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "40254602",
+    "DOI": "10.1186/s13287-025-04309-2",
+    "Year": "2025",
+    "PubDate": "2025 Apr 20",
+    "Title": "The role of cytokine licensing in shaping the therapeutic potential of wharton's jelly MSCs: metabolic shift towards immunomodulation at the expense of differentiation.",
+    "Journal": "Stem cell research & therapy",
+    "MSC_Source": "Human Wharton's jelly MSCs (hWJ-MSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "TNF-α + IFN-γ",
+    "Concentration_Duration": "TNF-α 10 ng/mL + IFN-γ 10 ng/mL，處理 24 小時（24 h）",
+    "Product_Form": "活細胞與分泌體 (Live WJ-MSCs & Secretome)",
+    "Altered_Genes_Pathways": "↑ 免疫反應與細胞激素訊號、↑ 犬尿胺酸（kynurenine）色胺酸代謝、↑ 脂肪酸與多胺；↓ RUNX2, ALP, CEBPA, PPARG；↑ VEGF-A/C（但絕對量低）",
+    "Efficacy_Change": "重要功能取捨（Trade-off）：24 h 雙因子預刺激強化免疫調節代謝，但顯著削弱成骨與成脂分化能力，對 EGF/FGF-2/HGF/LIF/SCF 分泌影響有限",
+    "Effect_Duration": "24 h 短期刺激即可重塑轉錄體與代謝體，導致後續分化潛能下降（須依臨床適應症取捨）",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Multi-omics (RNA-seq + HRMS metabolomics) & differentiation assays",
+    "Key_Findings": "2025 多體學重磅研究：10 ng/mL TNF-α+IFN-γ 24 h 強化免疫代謝，但代價是顯著抑制成骨/成脂基因。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/40254602/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "38819364",
+    "DOI": "10.1016/j.jcyt.2024.04.069",
+    "Year": "2024",
+    "PubDate": "2024 Sep",
+    "Title": "Calcium chloride declotted human platelet lysate promotes the expansion of mesenchymal stromal cells and allows manufacturing of immunomodulatory active extracellular vesicle products.",
+    "Journal": "Cytotherapy",
+    "MSC_Source": "Primary human BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "生物基質／維生素與體液",
+    "Additive_Name": "CaCl2-declotted Human Platelet Lysate (無高肝素去凝塊 hPL)",
+    "Concentration_Duration": "以 CaCl2 去凝塊製備 GMP 級 hPL 擴增 BM-MSC 並收取 EVs",
+    "Product_Form": "外泌體／胞外囊泡 (GMP MSC-EVs)",
+    "Altered_Genes_Pathways": "避免高濃度肝素對 MSC 活性的負面影響，保留具免疫調節活性之 EV 貨物功能",
+    "Efficacy_Change": "優效支持無動物血清（GMP）BM-MSC 擴增，且所產 MSC-EV 在多供者混合淋巴球反應（MLR）維持免疫調節活性",
+    "Effect_Duration": "GMP 擴增與 EV 製程穩定性評估；摘要未標註體內療效持續時間",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Multi-donor mixed lymphocyte reaction (MLR) & GMP EV manufacturing",
+    "Key_Findings": "證明氯化鈣去凝塊 hPL 可避開高濃度肝素毒性，穩定生產具免疫調節活性的 GMP 級 MSC-EV。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/38819364/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "38340421",
+    "DOI": "10.1016/j.intimp.2024.111662",
+    "Year": "2024",
+    "PubDate": "2024 Mar 10",
+    "Title": "Preconditioning of human umbilical cord mesenchymal stem cells with deferoxamine potentiates the capacity of the secretome released from the cells and promotes immunomodulation and beta cell regeneration in a rat model of type 1 diabetes.",
+    "Journal": "International immunopharmacology",
+    "MSC_Source": "Human umbilical cord MSCs (hUC-MSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Deferoxamine (DFX)",
+    "Concentration_Duration": "150 μM DFX 預處理後收集條件培養基（DFX-CM）治療大鼠",
+    "Product_Form": "分泌體／條件培養基 (Conditioned Medium)",
+    "Altered_Genes_Pathways": "DFX-CM 提升總分泌蛋白與調節 IL-4/IL-10/IL-17/IFN-γ；體內受體 ↑ 脾臟 Treg、↑ 胰島 PDX1 與胰島素陽性率",
+    "Efficacy_Change": "相較未處理分泌體療效有限，DFX-CM 在一型糖尿病大鼠顯著強化免疫調節與胰島 β 細胞再生",
+    "Effect_Duration": "透過無細胞分泌體於體內一型糖尿病治療計畫中達成 Treg 擴增與 β 細胞再生（直接鎖定分泌體可繞過母細胞撤藥衰退）",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Type 1 diabetes (T1D, rat)",
+    "Key_Findings": "150 μM DFX 預處理 hUC-MSC 之分泌體顯著促進一型糖尿病大鼠 Treg 擴增與 PDX1+/胰島素 β 細胞再生。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/38340421/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "38443999",
+    "DOI": "10.1186/s13287-024-03677-5",
+    "Year": "2024",
+    "PubDate": "2024 Mar 05",
+    "Title": "Impacts of priming on distinct immunosuppressive mechanisms of mesenchymal stromal cells under translationally relevant conditions.",
+    "Journal": "Stem cell research & therapy",
+    "MSC_Source": "Human BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "Pro-inflammatory / Hypoxia / 3D Culture Priming (三法頭對頭比較)",
+    "Concentration_Duration": "比較發炎預刺激、缺氧與 3D 培養在標準 vs 臨床轉譯培養條件下之時序衰退",
+    "Product_Form": "活細胞 (2D Primed MSCs vs 3D Spheroids)",
+    "Altered_Genes_Pathways": "NGS 證實三種預刺激啟動各自獨立之差異基因與免疫抑制機制；隨時間轉錄體逐步回落",
+    "Efficacy_Change": "發炎與 3D 預刺激顯著提升 T 細胞抑制力；**連續 3D 球體培養可持續鎖定抑炎效力**",
+    "Effect_Duration": "**核心持久性基準研究**：標準培養下預刺激效應「迅速消退（rapidly faded）」、轉譯條件下僅「部分保留」，唯有「持續 3D 培養」能穩定維持免疫抑制效力",
+    "Duration_Tag": "撤除後衰退／短暫效應",
+    "Disease_Model": "T-cell suppressive potency & longitudinal transcriptomic decay (in vitro)",
+    "Key_Findings": "2024 持久性關鍵論文：直接證明傳統 2D 發炎預刺激撤除後效應快速衰退，連續 3D 球體才是維持長效抑炎解方。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/38443999/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "37031771",
+    "DOI": "10.1016/j.trim.2023.101837",
+    "Year": "2023",
+    "PubDate": "2023 Jun",
+    "Title": "Curcumin preconditioned mesenchymal stem cells derived exosomes transplantation ameliorate and protect against non- alcoholic steatohepatitis by regulation the expression of key genes of inflammation and oxidative stress.",
+    "Journal": "Transplant immunology",
+    "MSC_Source": "MSCs",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Curcumin (薑黃素)",
+    "Concentration_Duration": "薑黃素預處理 MSC 後收集外泌體（MSCs/Exo-Cur）",
+    "Product_Form": "外泌體／胞外囊泡 (Exosomes)",
+    "Altered_Genes_Pathways": "↓ ASK-JNK-BAX（粒線體壓力與凋亡基因）、調控發炎、氧化壓力、肝纖維化與脂質合成／運輸關鍵基因",
+    "Efficacy_Change": "顯著改善脂肪肝變性、發炎、纖維化與血脂，且**防止 NASH 復發**（效果遠優於未處理外泌體）",
+    "Effect_Duration": "**治療後療效持續維持達 3 個月（3 months）不復發**；對照之未處理 MSC 外泌體組則出現 NASH 復發！",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "MCD diet-induced NASH (mice) & PA-HepG2 lipotoxicity",
+    "Key_Findings": "亮點持久性證據：薑黃素預處理 MSC 外泌體透過下調 ASK-JNK-BAX 維持長達 3 個月抗 NASH 復發保護。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/37031771/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "37483835",
+    "DOI": "10.1016/j.heliyon.2023.e17874",
+    "Year": "2023",
+    "PubDate": "2023 Jul",
+    "Title": "Curcumin preconditioning enhances the neuroprotective effects of olfactory mucosa-derived mesenchymal stem cells on experimental intracerebral hemorrhage.",
+    "Journal": "Heliyon",
+    "MSC_Source": "Olfactory mucosa-derived MSCs (OM-MSCs)",
+    "Cell_Type_Group": "Other Tissue MSC (OM/Tonsil/PDL)",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Curcumin (薑黃素)",
+    "Concentration_Duration": "體外薑黃素預處理 OM-MSC（面對血紅素損傷條件培養基與腦出血移植）",
+    "Product_Form": "活細胞 (Live OM-MSCs)",
+    "Altered_Genes_Pathways": "提升 OM-MSC 自身抗氧化能力，抑制受體神經元氧化壓力與鐵死亡（ferroptosis）",
+    "Efficacy_Change": "提高移植於腦出血微環境的 OM-MSC 存活率，並顯著強化神經保護與抗鐵死亡療效",
+    "Effect_Duration": "於腦出血體內模型展現優於未處理組的神經保護；摘要未列具體追蹤天數",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Experimental intracerebral hemorrhage (ICH, in vitro & in vivo)",
+    "Key_Findings": "薑黃素預處理提升嗅黏膜 MSC 抗氧化力與存活率，有效緩解腦出血後神經元鐵死亡。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/37483835/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "36242771",
+    "DOI": "10.1093/stmcls/sxac075",
+    "Year": "2023",
+    "PubDate": "2023 Jan 30",
+    "Title": "Priming Mesenchymal Stem/Stromal Cells with a Combination of a Low Dose of IFN-γ and Bortezomib Results in Potent Suppression of Pathogenic Th17 Immunity Through the IDO1-AHR Axis.",
+    "Journal": "Stem cells (Dayton, Ohio)",
+    "MSC_Source": "Human MSCs",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "複合配方（小分子＋蛋白／輔酶）",
+    "Additive_Name": "Low-dose IFN-γ + Bortezomib (蛋白酶體抑制劑)",
+    "Concentration_Duration": "低劑量 IFN-γ (25 IU/mL，與 100 IU/mL 等效) 後「短暫添加」Bortezomib",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ IDO1 與 L-kynurenine（經 AHR 軸）；同時 ↓ HLA-DR（降低免疫原性）、↓ 促炎細胞激素基因、↓ Vcam1",
+    "Efficacy_Change": "克服單用 IFN-γ 導致 MHC/促炎基因上升與細胞聚集的副作用，在 Th17 介導之特發性肺炎症候群（IPS）與慢性結腸炎顯著更有效",
+    "Effect_Duration": "於慢性結腸炎與 IPS 體內模型驗證優越療效；短暫添加 Bortezomib 即可解耦「免疫原性」與「免疫抑制」",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Th17-mediated idiopathic pneumonia syndrome (IPS) & chronic colitis (mice)",
+    "Key_Findings": "巧思組合配方：低劑量 IFN-γ 搭配短暫 Bortezomib，在拉高 IDO1 的同時壓低 HLA-DR 與 Vcam1 副作用。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/36242771/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "37184724",
+    "DOI": "10.1007/s12010-023-04532-8",
+    "Year": "2023",
+    "PubDate": "2023 Aug",
+    "Title": "Trimetazidine Preconditioning Potentiates the Effect of Mesenchymal Stem Cells Secretome on the Preservation of Rat Pancreatic Islet Survival and Function In Vitro.",
+    "Journal": "Applied biochemistry and biotechnology",
+    "MSC_Source": "Human adipose-derived MSCs (hAD-MSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Trimetazidine (TMZ) vs Diazoxide (DZ)",
+    "Concentration_Duration": "預處理 hAD-MSC 後每 12 小時添加濃縮條件培養基（CCM）作用 24 與 48 小時",
+    "Product_Form": "分泌體／條件培養基 (Concentrated CM)",
+    "Altered_Genes_Pathways": "分泌體 ↑ IL-6, IL-4；受體胰島細胞 ↑ BCL-2, BCL-xL, XIAP，↓ BAX（48 h）",
+    "Efficacy_Change": "TMZ 優於 DZ，顯著降低移植前培養大鼠胰島凋亡並提升高糖刺激胰島素分泌功能",
+    "Effect_Duration": "體外胰島移植前保存評估 24 與 48 小時（需每 12 小時補充 CCM）",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Pre-transplant rat pancreatic islet preservation (T1D, in vitro)",
+    "Key_Findings": "抗心肌缺血老藥 Trimetazidine 預處理 hAD-MSC 之分泌體較 Diazoxide 更能保護移植前胰島存活與分泌。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/37184724/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "36761739",
+    "DOI": "10.3389/fimmu.2023.1100041",
+    "Year": "2023",
+    "PubDate": "2023",
+    "Title": "25-hydroxyvitamin D",
+    "Journal": "Frontiers in immunology",
+    "MSC_Source": "Human periodontal ligament MSCs (hPDL-MSCs)",
+    "Cell_Type_Group": "Other Tissue MSC (OM/Tonsil/PDL)",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "複合配方（小分子＋蛋白／輔酶）",
+    "Additive_Name": "25-hydroxyvitamin D3 [25(OH)D3] + TNF-α / IL-1β",
+    "Concentration_Duration": "體外以 25(OH)D3 併用 TNF-α 或 IL-1β 刺激 hPDL-MSC 後與 CD4+ T 細胞間接共培養",
+    "Product_Form": "活細胞 (Live hPDL-MSCs)",
+    "Altered_Genes_Pathways": "↓ 多種免疫介質表現（部分經由 PGE2 與 IDO1）；↓ TNF-α 誘導之 IFN-γ、IL-17A、TGF-β 產生",
+    "Efficacy_Change": "高度微環境依賴（可塑性／反向警示）：25(OH)D3 反而抵銷 IL-1β 刺激 hPDL-MSC 對 CD4+ T 細胞增殖的抑制作用，但提升 T 細胞存活率",
+    "Effect_Duration": "體外間接共培養評估；證明維生素 D3 代謝物對 MSC 免疫調控具發炎背景依賴之雙面可塑性",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Activated CD4+ T lymphocyte indirect co-culture (periodontal inflammation)",
+    "Key_Findings": "重要背景依賴研究：25(OH)D3 會下調 hPDL-MSC 免疫介質並抵銷 IL-1β 誘導之 T 細胞增殖抑制。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/36761739/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "35628565",
+    "DOI": "10.3390/ijms23105750",
+    "Year": "2022",
+    "PubDate": "2022 May 20",
+    "Title": "Antioxidants Attenuate Heat Shock Induced Premature Senescence of Bovine Mesenchymal Stem Cells.",
+    "Journal": "International journal of molecular sciences",
+    "MSC_Source": "Bovine MSCs (非人類模型)",
+    "Cell_Type_Group": "Mixed / Non-Human MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Melatonin / Resveratrol / Curcumin (Antioxidants)",
+    "Concentration_Duration": "熱休克前預先暴露抗氧化物（牛 MSC 體外實驗）",
+    "Product_Form": "活細胞 (Live Bovine MSCs)",
+    "Altered_Genes_Pathways": "↓ 細胞內 ROS、抑制後續衰老相關細胞激素釋放（但粒線體直接熱損傷仍高）",
+    "Efficacy_Change": "保護牛 MSC 免於熱休克誘導之早衰（premature senescence），但細胞增殖仍緩慢且無法完全逆轉粒線體損傷",
+    "Effect_Duration": "體外熱壓力後阻斷早衰進展；摘要未報導長期繼代追蹤天數（非人類來源）",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Heat shock-induced premature senescence (bovine MSCs, in vitro)",
+    "Key_Findings": "褪黑激素、白藜蘆醇與薑黃素可降 ROS 阻斷熱休克早衰，但無法消除高溫對粒線體的直接傷害。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/35628565/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "36324892",
+    "DOI": "10.3389/fbioe.2022.1008271",
+    "Year": "2022",
+    "PubDate": "2022",
+    "Title": "Genetic profiling of human bone marrow mesenchymal stromal cells after",
+    "Journal": "Frontiers in bioengineering and biotechnology",
+    "MSC_Source": "Human BM-MSCs (10 samples screened)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "生物基質／維生素與體液",
+    "Additive_Name": "Clinical-grade Human Platelet Lysate (hPL vs FCS)",
+    "Concentration_Duration": "體外擴增比較（追蹤至 P4 以上，並以 165 基因面板做安全性篩檢）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "RNA-seq 檢出 1,974 個 ≥2 倍差異基因；PL 組 ↑ 抗凋亡基因、↓ 衰老基因；FCS 組 P4 後 ↑ 促凋亡與衰老基因",
+    "Efficacy_Change": "PL 顯著提升增殖速率、維持跨內皮遷移能力並延緩 P4 衰老，且 165 個腫瘤基因篩檢未見已確立致病突變",
+    "Effect_Duration": "追蹤至第 4 代（P4）時 FCS 組已上調衰老基因，而 PL 組罕見衰老表現，維持較佳基因組穩定性",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "In vitro GMP expansion, transendothelial migration & genomic safety",
+    "Key_Findings": "轉錄體證實臨床級 hPL 較 FCS 顯著降低凋亡與衰老基因活化，同時未誘發致病性腫瘤突變。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/36324892/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "34514007",
+    "DOI": "10.1093/burnst/tkab021",
+    "Year": "2021",
+    "PubDate": "2021",
+    "Title": "Curcumin preconditioning enhances the efficacy of adipose-derived mesenchymal stem cells to accelerate healing of burn wounds.",
+    "Journal": "Burns & trauma",
+    "MSC_Source": "Rat adipose-derived MSCs (ASCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Curcumin (薑黃素)",
+    "Concentration_Duration": "5 μM Curcumin 處理 24 小時（5 μM, 24 h）",
+    "Product_Form": "活細胞 (Live ASCs)",
+    "Altered_Genes_Pathways": "傷口組織 ↓ IL-1β, IL-6, TNF-α；↑ SOD1, VEGF, HGF, HIF-1α, TGF-β1, FGF-2, COL1A1",
+    "Efficacy_Change": "體外增殖、遷移與旁分泌提升；大鼠酸燒傷皮內注射顯著加速創面閉合、早期再上皮化與緊密膠原沉積",
+    "Effect_Duration": "5 μM/24 h 預處理加速酸燒傷全程癒合與再上皮化；摘要未單獨標註細胞內基因改變持續天數",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Acid-inflicted burn wounds (Wistar rats)",
+    "Key_Findings": "5 μM 薑黃素預處理 24 小時全面改善酸燒傷癒合，顯著優於未處理 ASC。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/34514007/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "32745765",
+    "DOI": "10.1016/j.freeradbiomed.2020.07.023",
+    "Year": "2020",
+    "PubDate": "2020 Nov 01",
+    "Title": "Hypoxic preconditioning combined with curcumin promotes cell survival and mitochondrial quality of bone marrow mesenchymal stem cells, and accelerates cutaneous wound healing via PGC-1α/SIRT3/HIF-1α signaling.",
+    "Journal": "Free radical biology & medicine",
+    "MSC_Source": "Bone marrow MSCs (BMSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "複合配方（小分子＋蛋白／輔酶）",
+    "Additive_Name": "Mild Hypoxia + Curcumin (輕度缺氧＋薑黃素)",
+    "Concentration_Duration": "輕度缺氧合併薑黃素預處理 BMSC",
+    "Product_Form": "活細胞 (Live BMSCs)",
+    "Altered_Genes_Pathways": "↑ PGC-1α, SIRT3, OPA1, PINK1, Parkin（促粒線體融合、OXPHOS 與複合體 I）；↓ HIF-1α 穩定性、↓ Cytochrome c 釋放與 Caspase-3",
+    "Efficacy_Change": "顯著提升 BMSC 存活率、S/G2M 期比例與粒線體品質，並在小鼠皮膚傷口模型加速癒合",
+    "Effect_Duration": "增強移植適應力與皮膚傷口癒合；MG132 或敲降 PGC-1α/SIRT3 會抵銷保護效果（摘要未列撤除後天數）",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Cutaneous wound healing (mice)",
+    "Key_Findings": "輕度缺氧併用薑黃素經 PGC-1α/SIRT3/HIF-1α 軸提升 BMSC 粒線體品質與傷口修復能力。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/32745765/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "32546114",
+    "DOI": "10.1098/rsif.2019.0815",
+    "Year": "2020",
+    "PubDate": "2020 Jun",
+    "Title": "Dose and duration of interferon γ pre-licensing interact with donor characteristics to influence the expression and function of indoleamine-2,3-dioxygenase in mesenchymal stromal cells.",
+    "Journal": "Journal of the Royal Society, Interface",
+    "MSC_Source": "Human MSCs (3 donors)",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IFN-γ (Dose & Duration matrix)",
+    "Concentration_Duration": "系統性比較不同 IFN-γ 劑量 × 預刺激時間（3 位人類供者）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ IDO 表現量隨劑量與暴露時間遞增",
+    "Efficacy_Change": "重要負面／限制證據：延長預刺激後 IDO 表現量不再能預測 PBMC 抑制效力；調整劑量與時間無法將低效供者拉升至高效供者水準",
+    "Effect_Duration": "延長預刺激反而使 IDO 與實際免疫抑制功能脫鉤（時長依賴性失準）；核心效力仍由供者本質決定",
+    "Duration_Tag": "撤除後衰退／短暫效應",
+    "Disease_Model": "Activated PBMC suppression assay (in vitro donor potency)",
+    "Key_Findings": "關鍵警示研究：IFN-γ 預刺激並非萬靈丹，過長處理會使 IDO 失去效力預測力，選對供者比調條件更關鍵。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/32546114/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "33276479",
+    "DOI": "10.3390/biomedicines8120561",
+    "Year": "2020",
+    "PubDate": "2020 Dec 02",
+    "Title": "TNF-α Priming Elicits Robust Immunomodulatory Potential of Human Tonsil-Derived Mesenchymal Stem Cells to Alleviate Murine Colitis.",
+    "Journal": "Biomedicines",
+    "MSC_Source": "Human palatine tonsil-derived MSCs (TMSCs)",
+    "Cell_Type_Group": "Other Tissue MSC (OM/Tonsil/PDL)",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "TNF-α",
+    "Concentration_Duration": "TNF-α 預處理人扁桃腺來源 MSC（TMSCs 可維持至較晚繼代）",
+    "Product_Form": "活細胞 (Live TMSCs)",
+    "Altered_Genes_Pathways": "↑ PTGS2 (COX-2) / PGE2 免疫調節軸",
+    "Efficacy_Change": "強效抑制 T 細胞與巨噬細胞增殖分化，於小鼠自體免疫急性結腸炎同時展現顯著預防性與治療性藥效",
+    "Effect_Duration": "扁桃腺 TMSC 本身可穩定擴增至較晚繼代（late passages）；摘要未標註撤除 TNF-α 後 PTGS2 維持時數",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Autoimmune acute colitis / IBD (mice)",
+    "Key_Findings": "TNF-α 預刺激扁桃腺 MSC 透過 PTGS2/PGE2 軸大幅放大 IBD 預防與治療效力。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/33276479/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "31293088",
+    "DOI": "10.1002/term.2930",
+    "Year": "2019",
+    "PubDate": "2019 Oct",
+    "Title": "Preconditioning with interleukin-1 beta and interferon-gamma enhances the efficacy of human umbilical cord blood-derived mesenchymal stem cells-based therapy via enhancing prostaglandin E2 secretion and indoleamine 2,3-dioxygenase activity in dextran sulfate sodium-induced colitis.",
+    "Journal": "Journal of tissue engineering and regenerative medicine",
+    "MSC_Source": "Human umbilical cord blood MSCs (hUCB-MSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IL-1β + IFN-γ (雙重細胞激素組合)",
+    "Concentration_Duration": "IL-1β 併用 IFN-γ 預處理 hUCB-MSC",
+    "Product_Form": "活細胞與分泌體 (Live MSCs & Supernatants)",
+    "Altered_Genes_Pathways": "協同大幅上調 ↑ COX-2 mRNA / PGE2 與 ↑ IDO mRNA（遠高於單用 IL-1β 或單用 IFN-γ）",
+    "Efficacy_Change": "顯著抑制 PBMC 增殖與 Th1 分化、促進 Treg 分化、增加 CD4+ T 細胞遷移，並顯著改善 DSS 小鼠結腸炎",
+    "Effect_Duration": "體內 DSS 急性結腸炎模型驗證療效（IDO/PGE2 抑制劑可抵銷效應）；摘要未標註撤刺激後維持天數",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "DSS-induced colitis (mice) & PBMC/Th1/Treg assays",
+    "Key_Findings": "IL-1β 併用 IFN-γ 可同步最大化 PGE2 與 IDO 雙軸，較任一單因子大幅強化 hUCB-MSC 治腸炎藥效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/31293088/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "30537190",
+    "DOI": "10.1002/jcp.27947",
+    "Year": "2019",
+    "PubDate": "2019 Jul",
+    "Title": "Combined treatment with systemic resveratrol and resveratrol preconditioned mesenchymal stem cells, maximizes antifibrotic action in diabetic cardiomyopathy.",
+    "Journal": "Journal of cellular physiology",
+    "MSC_Source": "Rat MSCs",
+    "Cell_Type_Group": "Mixed / Non-Human MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Resveratrol (白藜蘆醇，體外培養 7 天 ± 全身併用)",
+    "Concentration_Duration": "培養基添加 RSV 預處理 7 天（7 days）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "受體心肌 ↓ sFRP2 與 ↓ Wnt/β-catenin 纖維化訊號（注意：屬受體組織變化）",
+    "Efficacy_Change": "提升 MSC 活性（MTT），合併全身與培養預處理可將心臟射出分率（EF%）提升至 81.5% 並顯著減輕心肌纖維化",
+    "Effect_Duration": "7 天體外預處理改善糖尿病心肌病變重塑；屬複合療法（須區分單用 RSV-MSC vs 併用全身 RSV）",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "STZ-induced diabetic cardiomyopathy (DCM, rat)",
+    "Key_Findings": "7 天白藜蘆醇預處理提升 MSC 活力，並透過抑制 sFRP2/Wnt/β-catenin 減輕糖尿病心肌纖維化。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/30537190/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "30123990",
+    "DOI": "10.22074/cellj.2019.5507",
+    "Year": "2019",
+    "PubDate": "2019 Jan",
+    "Title": "Comparison of The Melatonin Preconditioning Efficacy between Bone Marrow and Adipose-Derived Mesenchymal Stem Cells.",
+    "Journal": "Cell journal",
+    "MSC_Source": "Rat BM-MSCs vs AD-MSCs (頭對頭比較)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Melatonin (褪黑激素)",
+    "Concentration_Duration": "5 μM Melatonin 處理 24 小時（5 μM, 24 h）",
+    "Product_Form": "活細胞 (Live BMSCs vs ADSCs)",
+    "Altered_Genes_Pathways": "↓ BAX（ADSC 降幅較顯著）；↑ BCL2, Metallothionein 1/2 (MT1/MT2), Osteocalcin（BMSC 基準較高）",
+    "Efficacy_Change": "同時強化兩者抗凋亡與成骨礦化（Alizarin red 顯著上升），且揭示不同組織來源 MSC 對褪黑激素反應強度不同",
+    "Effect_Duration": "24 小時預處理提升後續成骨礦化與抗凋亡表現；摘要未測定撤藥後基因衰退曲線",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "BMSC vs ADSC head-to-head osteogenesis & apoptosis (in vitro)",
+    "Key_Findings": "5 μM 褪黑激素 24 h 可降 BAX 升 BCL2/MT1/MT2/Osteocalcin，且 ADSC 與 BMSC 反應具來源差異。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/30123990/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "31396330",
+    "DOI": "",
+    "Year": "2019",
+    "PubDate": "2019",
+    "Title": "Combined therapy with atorvastatin and atorvastatin-pretreated mesenchymal stem cells enhances cardiac performance after acute myocardial infarction by activating SDF-1/CXCR4 axis.",
+    "Journal": "American journal of translational research",
+    "MSC_Source": "Rat MSCs",
+    "Cell_Type_Group": "Mixed / Non-Human MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Atorvastatin (ATV, 降血脂藥) [+ 體內併用 ATV]",
+    "Concentration_Duration": "體外 ATV 預處理 MSC（併同受體給藥比較；對照 CXCR4 拮抗劑 AMD3100）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "活化 ↑ SDF-1 / CXCR4 歸巢軸（可被 AMD3100 幾乎完全抵銷）",
+    "Efficacy_Change": "大幅強化心肌梗塞周邊靶向歸巢與存活，心肌梗塞後 4 週顯著改善心功能並縮小疤痕面積",
+    "Effect_Duration": "急性心肌梗塞移植後持續追蹤至第 4 週（4 weeks）維持顯著心功能改善與減疤效果",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Acute myocardial infarction (AMI, rat)",
+    "Key_Findings": "Atorvastatin 預處理結合體內給藥透過 SDF-1/CXCR4 軸顯著提升心肌修復（4 週終點），AMD3100 可完全阻斷。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/31396330/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "29130552",
+    "DOI": "10.1002/jcb.26500",
+    "Year": "2018",
+    "PubDate": "2018 Mar",
+    "Title": "Resveratrol pretreatment enhanced homing of SDF-1α-preconditioned bone marrow-derived mesenchymal stem cells in a rat model of liver cirrhosis.",
+    "Journal": "Journal of cellular biochemistry",
+    "MSC_Source": "Rat BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "複合配方（小分子＋蛋白／輔酶）",
+    "Additive_Name": "SDF-1α (體外 BMSC) + Resveratrol (體內受體肝臟預處理)",
+    "Concentration_Duration": "BMSC 以 10 ng/μL SDF-1α 預處理 1 小時（1 h）；大鼠腹腔注射 RSV 7 天",
+    "Product_Form": "活細胞 (Live BMSCs)",
+    "Altered_Genes_Pathways": "BMSC 體外 ↑ CXCR4, MMP-9；受體肝臟 ↑ SIRT1, AKT, CXCL12, ↓ p53",
+    "Efficacy_Change": "顯著提高 BMSC 精準歸巢至肝硬化肝臟並降低肺臟與脾臟截留",
+    "Effect_Duration": "移植後 72 小時（72 h）即展現顯著肝歸巢優勢與肺脾截留下降；未評估更長期終點",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "CBDL-induced liver cirrhosis (rat)",
+    "Key_Findings": "1 小時 SDF-1α 預刺激上調 BMSC CXCR4/MMP-9，搭配白藜蘆醇調理受體肝臟於 72 小時顯著提升靶向歸巢。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/29130552/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "29959311",
+    "DOI": "10.1038/s12276-018-0109-y",
+    "Year": "2018",
+    "PubDate": "2018 Jun 27",
+    "Title": "Resveratrol enhances the functionality and improves the regeneration of mesenchymal stem cell aggregates.",
+    "Journal": "Experimental & molecular medicine",
+    "MSC_Source": "Human periodontal ligament MSCs (PDLSCs, 正常與牙周炎病患)",
+    "Cell_Type_Group": "Other Tissue MSC (OM/Tonsil/PDL)",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Resveratrol (白藜蘆醇)",
+    "Concentration_Duration": "於細胞聚集體（cell aggregates）形成期體外添加 RSV 預處理",
+    "Product_Form": "活細胞 (MSC Cell Aggregates)",
+    "Altered_Genes_Pathways": "逆轉 TNF-α 誘導之功能衰退、強化成骨分化與細胞聚集體形成能力",
+    "Efficacy_Change": "同時修復健康與牙周炎病患自體 PDLSC 聚集體之成骨與異位／原位牙周缺損再生能力",
+    "Effect_Duration": "大鼠原位牙周缺損模型證實 RSV 預處理帶來「長期功能改善（long-term functional improvements）」",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Periodontitis / periodontal defect regeneration (rat & patient PDLSCs)",
+    "Key_Findings": "白藜蘆醇可挽救發炎微環境受損之牙周炎病患自體 MSC 聚集體，實現長期牙周組織再生。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/29959311/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "29052798",
+    "DOI": "10.1007/s11010-017-3208-5",
+    "Year": "2018",
+    "PubDate": "2018 Jun",
+    "Title": "Curcumin pretreatment prevents hydrogen peroxide-induced oxidative stress through enhanced mitochondrial function and deactivation of Akt/Erk signaling pathways in rat bone marrow mesenchymal stem cells.",
+    "Journal": "Molecular and cellular biochemistry",
+    "MSC_Source": "Rat BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Curcumin (薑黃素)",
+    "Concentration_Duration": "體外薑黃素預處理後面臨 H2O2 氧化壓力",
+    "Product_Form": "活細胞 (Live BMSCs)",
+    "Altered_Genes_Pathways": "↓ p-Akt, ↓ p-Erk1/2 磷酸化；抑制 ATP 流失、ROS 累積與粒線體膜電位下降",
+    "Efficacy_Change": "顯著抑制 H2O2 誘導之 BMSC 活性下降、LDH 滲漏與細胞凋亡（注意：此文為抑制 Akt/Erk 過度磷酸化）",
+    "Effect_Duration": "體外急性 H2O2 氧化壓力保護；未評估體內持久度",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "H2O2-induced oxidative stress in rat BMSCs (in vitro)",
+    "Key_Findings": "薑黃素透過維持粒線體功能並調降 H2O2 引起的 Akt/Erk1/2 異常磷酸化保護大鼠 BMSC。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/29052798/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "29366627",
+    "DOI": "10.1016/j.ebiom.2018.01.002",
+    "Year": "2018",
+    "PubDate": "2018 Feb",
+    "Title": "Enhanced Immunosuppressive Properties of Human Mesenchymal Stem Cells Primed by Interferon-γ.",
+    "Journal": "EBioMedicine",
+    "MSC_Source": "Human MSCs",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IFN-γ",
+    "Concentration_Duration": "IFN-γ 預刺激（含 IDO 敲降與過表現雙向驗證）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "活化 ↑ IFN-γ / JAK / STAT1 → ↑ IDO 基因表現",
+    "Efficacy_Change": "顯著減輕 NOD-SCID 小鼠移植物抗宿主病（GVHD）症狀並提高存活率（敲降 IDO 則療效完全消失）",
+    "Effect_Duration": "於體內 GVHD 存活追蹤模型展現顯著存活優勢，機制完全依賴 JAK-STAT1-IDO 軸",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Graft-versus-host disease (GVHD, NOD-SCID mice)",
+    "Key_Findings": "以敲降與過表現雙向證明 IFN-γ 預刺激透過 JAK-STAT1-IDO 軸顯著提高 GVHD 體內存活率。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/29366627/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "29625581",
+    "DOI": "10.1186/s13287-018-0825-1",
+    "Year": "2018",
+    "PubDate": "2018 Apr 06",
+    "Title": "Evaluation of the effects of ascorbic acid on metabolism of human mesenchymal stem cells.",
+    "Journal": "Stem cell research & therapy",
+    "MSC_Source": "Human BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "生物基質／維生素與體液",
+    "Additive_Name": "Ascorbic acid (AsA / Vitamin C)",
+    "Concentration_Duration": "於人類 MSC 擴增培養基添加抗壞血酸（SAGE 與代謝體分析）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ HIF1α 羥化酶活性 → ↓ HIF1α 轉錄與蛋白累積、↓ 缺氧模擬代謝基因；活化粒線體代謝",
+    "Efficacy_Change": "顯著促進人類骨髓 MSC 擴增增殖，改善無 AsA 培養導致的缺氧樣代謝異常",
+    "Effect_Duration": "體外擴增期維持粒線體活化與增殖優勢；摘要未測定撤除 AsA 後之衰退時間",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Human BM-MSC expansion metabolism (SAGE & metabolomics, in vitro)",
+    "Key_Findings": "揭示無維生素 C 培養會造成 HIF1α 異常累積與代謝偏移，補充 AsA 可恢復粒線體活性與高效擴增。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/29625581/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "29929400",
+    "DOI": "10.1080/21691401.2018.1481862",
+    "Year": "2018",
+    "PubDate": "2018",
+    "Title": "Anti-inflammatory effects of human embryonic stem cell-derived mesenchymal stem cells secretome preconditioned with diazoxide, trimetazidine and MG-132 on LPS-induced systemic inflammation mouse model.",
+    "Journal": "Artificial cells, nanomedicine, and biotechnology",
+    "MSC_Source": "Human ESC-derived MSCs (hESC-MSCs)",
+    "Cell_Type_Group": "Other Tissue MSC (OM/Tonsil/PDL)",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Trimetazidine (TMZ) / Diazoxide (DZ) / MG-132",
+    "Concentration_Duration": "預處理 hESC-MSC 取得 30× 濃縮分泌體（LPS 後 6 h 腹腔注射 1 mL）",
+    "Product_Form": "分泌體／條件培養基 (30× Secretome)",
+    "Altered_Genes_Pathways": "調節全身血清發炎細胞激素譜（抗體陣列評估）",
+    "Efficacy_Change": "TMZ 與 DZ 預處理分泌體顯著提高 LPS 全身發炎／敗血症小鼠存活率並改善組織病理；MG-132 預處理組則「無顯著療效」",
+    "Effect_Duration": "急性敗血症存活與病理保護；且提供 MG-132 無效之重要負面比較證據",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "LPS-induced systemic inflammation / sepsis (mice)",
+    "Key_Findings": "頭對頭比較三種小分子：TMZ 與 DZ 強化 hESC-MSC 分泌體抗敗血症存活，但蛋白酶體抑制劑 MG-132 無效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/29929400/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "28677769",
+    "DOI": "10.3892/ijmm.2017.3053",
+    "Year": "2017",
+    "PubDate": "2017 Sep",
+    "Title": "Valproic acid enforces the priming effect of sphingosine-1 phosphate on human mesenchymal stem cells.",
+    "Journal": "International journal of molecular medicine",
+    "MSC_Source": "Human umbilical cord MSCs (hUC-MSCs)",
+    "Cell_Type_Group": "UC-MSC / WJ-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Valproic acid (VPA) + Sphingosine-1-phosphate (S1P)",
+    "Concentration_Duration": "0.5 mM VPA (HDAC 抑制劑) + 低劑量 50 nM S1P（對照 1 µM 5-Aza）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ CXCR4、活化 ↑ MAPKp42/44 與 ↑ AKT 訊號、上調幹細胞遷移與抗發炎基因群（不影響表面標記與多能性）",
+    "Efficacy_Change": "顯著強化對 SDF-1 的遷移歸巢反應、增殖、CFU-F 與抗發炎活性（5-Aza 反而嚴重抑制增殖與抗發炎）",
+    "Effect_Duration": "VPA 作為表觀遺傳 HDAC 抑制劑強化低劑量 S1P 預刺激效應；摘要未單獨報導洗滌後 CXCR4 維持天數",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "In vitro SDF-1 migration, CFU-F & anti-inflammatory assays",
+    "Key_Findings": "0.5 mM VPA 可讓低劑量 S1P（50 nM）即達成高效 CXCR4 遷移與抗發炎活化，且較 DNA 甲基化抑制劑 5-Aza 安全有效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/28677769/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "27862498",
+    "DOI": "10.1111/cpr.12315",
+    "Year": "2017",
+    "PubDate": "2017 Feb",
+    "Title": "All-trans retinoic acid preconditioning enhances proliferation, angiogenesis and migration of mesenchymal stem cell in vitro and enhances wound repair in vivo.",
+    "Journal": "Cell proliferation",
+    "MSC_Source": "MSCs",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "All-trans retinoic acid (ATRA, 全反式維A酸)",
+    "Concentration_Duration": "多濃度 ATRA 預處理（搭配選擇性 COX-2 抑制劑 celecoxib 驗證）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ COX-2, HIF-1, CXCR4, CCR2, VEGF, Ang-2, Ang-4 mRNA 與 PGE2（皆可被 celecoxib 逆轉）",
+    "Efficacy_Change": "顯著增強體外 3D 管腔形成、遷移存活與大鼠切除傷口模型之體內癒合速度",
+    "Effect_Duration": "透過 COX-2 依賴性基因程序加速大鼠傷口癒合；摘要未單獨標註洗藥後基因維持天數",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "3D tube formation & rat excisional wound healing",
+    "Key_Findings": "ATRA 經 COX-2 依賴機制全面上調 HIF-1/CXCR4/CCR2/VEGF/Ang-2/Ang-4，強化傷口血管新生與修復。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/27862498/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "29287601",
+    "DOI": "10.1186/s13287-017-0744-6",
+    "Year": "2017",
+    "PubDate": "2017 Dec 29",
+    "Title": "mTOR inhibition improves the immunomodulatory properties of human bone marrow mesenchymal stem cells by inducing COX-2 and PGE",
+    "Journal": "Stem cell research & therapy",
+    "MSC_Source": "Human BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Rapamycin (雷帕黴素，mTOR 抑制劑)",
+    "Concentration_Duration": "短期（4 h；1/10/100 nM）vs 長期延長暴露（72 h）對照比較",
+    "Product_Form": "活細胞 (Live hBM-MSCs)",
+    "Altered_Genes_Pathways": "↑ COX-2 (PTGS2) 與 ↑ PGE2（不依賴發炎環境）；並顯著抑制 IFN-γ 誘導之 ↓ MHC class II（降低免疫原性）",
+    "Efficacy_Change": "短期抑制 mTOR 顯著提升免疫抑制功能且不增加免疫原性；**但延長暴露（如 72 h）反而失去增益效果**",
+    "Effect_Duration": "**時間窗關鍵實證**：短期暴露（4 h）有效誘導 COX-2/PGE2 增益，但延長處理時間反而使增強效應消失",
+    "Duration_Tag": "撤除後衰退／短暫效應",
+    "Disease_Model": "Activated human PBMC / CD4+ T cell & mouse splenocyte suppression",
+    "Key_Findings": "證明雷帕黴素預處理存在嚴格時間窗：短時處理可免發炎誘導 COX-2/PGE2 並壓低 MHC-II，過長處理則無效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/29287601/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "28413861",
+    "DOI": "10.1007/s00441-017-2604-1",
+    "Year": "2017",
+    "PubDate": "2017 Aug",
+    "Title": "Preconditioning with melatonin improves therapeutic outcomes of bone marrow-derived mesenchymal stem cells in targeting liver fibrosis induced by CCl4.",
+    "Journal": "Cell and tissue research",
+    "MSC_Source": "Bone marrow MSCs (BM-MSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Melatonin (褪黑激素)",
+    "Concentration_Duration": "褪黑激素預處理 24 小時（24 h），於第 5 週單次給藥（總造模 8 週）",
+    "Product_Form": "活細胞 (Live BM-MSCs)",
+    "Altered_Genes_Pathways": "↓ TGF-β1, Bax, 血清 ALT；↑ MMPs（基質金屬蛋白酶）, Bcl-2",
+    "Efficacy_Change": "顯著提高肝臟歸巢率、增加肝醣儲存並減少膠原與脂質堆積（單劑即優於未處理 BM-MSC）",
+    "Effect_Duration": "於第 5 週單次注射並持續追蹤至第 8 週（持續 4 週體內抗纖維化療效）",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "CCl4-induced liver fibrosis (8-week model)",
+    "Key_Findings": "24 小時褪黑激素預處理之單劑 BM-MSC 即在 4 週追蹤期維持更高肝歸巢率與優異抗纖維化平衡。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/28413861/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "28542352",
+    "DOI": "10.1371/journal.pone.0178011",
+    "Year": "2017",
+    "PubDate": "2017",
+    "Title": "Preconditioning of adipose tissue-derived mesenchymal stem cells with deferoxamine increases the production of pro-angiogenic, neuroprotective and anti-inflammatory factors: Potential application in the treatment of diabetic neuropathy.",
+    "Journal": "PloS one",
+    "MSC_Source": "Human adipose-derived MSCs (hAD-MSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Deferoxamine (DFX)",
+    "Concentration_Duration": "150 μM 或 400 μM DFX 處理 48 小時（48 h；含殘餘 DFX 去除）",
+    "Product_Form": "分泌體／條件培養基 (Secretome)",
+    "Altered_Genes_Pathways": "濃度依賴 ↑ HIF-1α → ↑ VEGF-α, ANGPT1（促血管）、↑ NGF, GDNF, NT-3（神經保護）、↑ IL-4, IL-5（抗發炎）",
+    "Efficacy_Change": "不損 MSC 存活率，大幅提升分泌體總抗氧化力與多種神經營養／促血管因子，在糖尿病神經病變體外模型具顯著神經保護",
+    "Effect_Duration": "48 h 處理後收取無細胞分泌體封存高濃度神經保護與血管新生因子；未測撤藥後母細胞維持天數",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Diabetic neuropathy (in vitro neuroprotection model)",
+    "Key_Findings": "150–400 μM DFX 處理 48 h 使人類 AD-MSC 同步大量分泌 VEGF/ANGPT1/NGF/GDNF/NT-3/IL-4/IL-5。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/28542352/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "29732384",
+    "DOI": "10.1142/S2339547816500084",
+    "Year": "2016",
+    "PubDate": "2016 Sep",
+    "Title": "Donor variability among anti-inflammatory pre-activated mesenchymal stromal cells.",
+    "Journal": "Technology",
+    "MSC_Source": "Human MSCs (6 donors)",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IL-1β vs IFN-γ (含二次發炎再刺激測試)",
+    "Concentration_Duration": "6 位人類供者分別以最適條件 IL-1β 或 IFN-γ 預活化，再接受二次發炎分子刺激",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "IL-1β ↑ PGE2 分泌；IL-1β 與 IFN-γ 皆提高對「二次發炎刺激」的敏感度（priming memory）",
+    "Efficacy_Change": "關鍵對比：IL-1β 預活化增強抑制 M1 巨噬細胞分泌 TNF-α，但 IFN-γ 預活化反而使巨噬細胞 TNF-α 上升；且存在顯著供者差異",
+    "Effect_Duration": "預活化後在遭遇「二次發炎刺激」時仍維持更高感應靈敏度（致敏效應），但方向與幅度高度取決於細胞激素與供者",
+    "Duration_Tag": "表觀／體內持久證據",
+    "Disease_Model": "M1 macrophage TNF-α modulation & donor variability (in vitro, 6 donors)",
+    "Key_Findings": "證實預活化可賦予二次刺激記憶感應，但 IL-1β 與 IFN-γ 對 M1 巨噬細胞 TNF-α 呈現截然相反結果。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/29732384/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "27570559",
+    "DOI": "10.7150/thno.15412",
+    "Year": "2016",
+    "PubDate": "2016",
+    "Title": "Melatonin Treatment Improves Mesenchymal Stem Cells Therapy by Preserving Stemness during Long-term In Vitro Expansion.",
+    "Journal": "Theranostics",
+    "MSC_Source": "Rat BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Melatonin (褪黑激素；頭對頭優於 Rapamycin/Resveratrol/Quercetin)",
+    "Concentration_Duration": "長期體外擴增持續添加（比較 P1、P4 至 P15 繼代）",
+    "Product_Form": "活細胞 (Long-term passaged Live BMSCs)",
+    "Altered_Genes_Pathways": "活化抗氧化防禦系統、抑制細胞衰老路徑、維持幹性核心基因表現",
+    "Efficacy_Change": "四種抗老小分子中表現最佳：成功防止 P15 高代次 BM-MSC 自我更新與成骨衰退，並在異位成骨、臨界骨缺損、骨鬆與腸炎四大體內模型完整保留療效",
+    "Effect_Duration": "**超長繼代維持實證**：持續保護 BM-MSC 幹性與體內治療藥效長達 **15 個繼代（P15）** 不衰退",
+    "Duration_Tag": "表觀／體內持久證據",
+    "Disease_Model": "Calvarial defect, osteoporosis, ectopic osteogenesis & colitis (P15 BMSCs)",
+    "Key_Findings": "Theranostics 經典頭對頭比較：褪黑激素抗長期繼代衰老（至 P15）優於雷帕黴素、白藜蘆醇與槲皮素。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/27570559/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "26074974",
+    "DOI": "10.1155/2015/638153",
+    "Year": "2015",
+    "PubDate": "2015",
+    "Title": "Pretreatment of Adipose Derived Stem Cells with Curcumin Facilitates Myocardial Recovery via Antiapoptosis and Angiogenesis.",
+    "Journal": "Stem cells international",
+    "MSC_Source": "Rat adipose-derived MSCs (ADSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Natural / Herbal & Metabolic Supplement",
+    "Additive_Type": "天然物／中草藥與代謝物",
+    "Additive_Name": "Curcumin (薑黃素)",
+    "Concentration_Duration": "體外薑黃素預處理後面臨 H2O2/無血清壓力或心肌移植",
+    "Product_Form": "活細胞 (Live ADSCs)",
+    "Altered_Genes_Pathways": "↑ VEGF 分泌、調控 PTEN/Akt/p53 與 ↑ HO-1 抗凋亡／抗氧化蛋白",
+    "Efficacy_Change": "提升移植後心肌細胞滯留率、促進新生血管、減少心肌凋亡與梗塞面積並改善心臟功能",
+    "Effect_Duration": "顯著提升缺血心肌移植後之細胞滯留率（higher cell retention）與心功能恢復；摘要未列具體追蹤週數",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Myocardial ischemia-reperfusion injury (IRI, rat)",
+    "Key_Findings": "薑黃素預處理透過 PTEN/Akt/p53 與 HO-1 強化 ADSC 抗氧化存活與 VEGF 血管新生。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/26074974/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "23635511",
+    "DOI": "10.3727/096368913x667510",
+    "Year": "2014",
+    "PubDate": "2014 Oct",
+    "Title": "Melatonin Pretreatment Improves the Survival and Function of Transplanted Mesenchymal Stem Cells after Focal Cerebral Ischemia.",
+    "Journal": "Cell transplantation",
+    "MSC_Source": "Rat MSCs",
+    "Cell_Type_Group": "Mixed / Non-Human MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Melatonin (褪黑激素)",
+    "Concentration_Duration": "體外褪黑激素預處理後移植至缺血大鼠腦部",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "經褪黑激素受體活化 ↑ p-ERK1/2（可被 luzindole 或 U0126 阻斷）；體內 ↑ VEGF",
+    "Efficacy_Change": "大幅降低腦缺血移植後 MSC 凋亡、縮小腦梗塞體積、促進血管與神經新生並改善神經行為",
+    "Effect_Duration": "顯著降低移植後體內凋亡並改善神經行為結局；摘要未列具體追蹤天數",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Focal cerebral ischemia (rat)",
+    "Key_Findings": "褪黑激素透過受體依賴之 ERK1/2 磷酸化與 VEGF 上調顯著提升腦中風 MSC 移植存活與療效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/23635511/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "24011510",
+    "DOI": "10.1016/j.acthis.2013.06.007",
+    "Year": "2014",
+    "PubDate": "2014 Jan",
+    "Title": "In vitro protection of adipose tissue-derived mesenchymal stem cells by erythropoietin.",
+    "Journal": "Acta histochemica",
+    "MSC_Source": "Human adipose-derived MSCs (hAD-MSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "Erythropoietin (rhEPO)",
+    "Concentration_Duration": "50 ng/mL 重組人紅血球生成素（rhEPO）共培養預處理",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "經由 EPO 受體（EPOR）訊號抑制 ↓ Caspase-3 活化",
+    "Efficacy_Change": "將 H2O2 氧化壓力誘導之凋亡比例由 63.03% 大幅降至 29.0%（p<0.01），顯著提高存活率",
+    "Effect_Duration": "體外急性 H2O2 凋亡保護驗證；未評估體內移植後存活時間",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "H2O2-induced ischemic oxidative apoptosis (in vitro)",
+    "Key_Findings": "50 ng/mL rhEPO 透過 EPOR 路徑顯著抑制 Caspase-3 並使人類脂肪 MSC 凋亡減半。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/24011510/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "24438900",
+    "DOI": "10.1016/j.jcyt.2013.11.008",
+    "Year": "2014",
+    "PubDate": "2014 Feb",
+    "Title": "Human mesenchymal stromal cells transiently increase cytokine production by activated T cells before suppressing T-cell proliferation: effect of interferon-γ and tumor necrosis factor-α stimulation.",
+    "Journal": "Cytotherapy",
+    "MSC_Source": "Human BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IFN-γ + TNF-α",
+    "Concentration_Duration": "IFN-γ 併用 TNF-α 預處理後與活化 PBMC 動態時序共培養",
+    "Product_Form": "活細胞 (Live hBM-MSCs)",
+    "Altered_Genes_Pathways": "依賴 IDO 抑制 T 細胞進入 S 期（抑制 IDO 會反轉促增殖）；降低早期 T 細胞 IFN-γ/IL-2 暫時性飆升",
+    "Efficacy_Change": "相較未處理 MSC 會先暫時性拉高活化 T 細胞的 IFN-γ/IL-2 分泌，預處理後能避免早期促炎尖峰並更有效抑制 T 細胞增殖",
+    "Effect_Duration": "動態時序（kinetic）研究揭示未預處理 MSC 具「早期短暫促炎→後期抑制」雙相效應，預處理可消除早期風險窗口",
+    "Duration_Tag": "撤除後衰退／短暫效應",
+    "Disease_Model": "CD3/CD28-activated allogeneic PBMC kinetic co-culture (in vitro)",
+    "Key_Findings": "揭示 MSC 與 T 細胞互動的時序動力學：IFN-γ+TNF-α 預處理可消除早期短暫促炎尖峰，提升安全性與效力。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/24438900/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "23197689",
+    "DOI": "10.5966/sctm.2010-0031",
+    "Year": "2012",
+    "PubDate": "2012 Nov",
+    "Title": "Effects of medium supplements on proliferation, differentiation potential, and in vitro expansion of mesenchymal stem cells.",
+    "Journal": "Stem cells translational medicine",
+    "MSC_Source": "Human MSCs",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "FGF-2 / PDGF-BB / Ascorbic acid (AA) / EGF",
+    "Concentration_Duration": "長期連續繼代添加直至衰老（continuous subculture to senescence）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "FGF-2 ↓ CD146 與 ↓ ALP（撤除添加物後「部分可逆」）；CD105/CD44/CD90/CD71 表面標記即使在分化能力喪失後仍持續表現",
+    "Efficacy_Change": "AA、FGF-2、PDGF-BB 皆使總細胞產量暴增 >1,000 倍；但長期擴增會導致成骨／成脂分化潛能「早於衰老即流失」（FGF-2 尤甚）",
+    "Effect_Duration": "**撤除可逆性實證**：FGF-2 造成的 CD146 與 ALP 下降在移除添加物後「部分可逆」，但長期累積的分化能力喪失不可單靠表面標記察覺",
+    "Duration_Tag": "撤除後衰退／短暫效應",
+    "Disease_Model": "Continuous long-term MSC expansion until senescence (in vitro)",
+    "Key_Findings": "重要品管警示：表面標記正常不代表分化功能還在，且 FGF-2 對 CD146/ALP 的抑制在撤除後具部分可逆性。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/23197689/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "23085948",
+    "DOI": "10.1038/cmi.2012.40",
+    "Year": "2012",
+    "PubDate": "2012 Nov",
+    "Title": "Pre-treatment with IL-1β enhances the efficacy of MSC transplantation in DSS-induced colitis.",
+    "Journal": "Cellular & molecular immunology",
+    "MSC_Source": "MSCs",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IL-1β",
+    "Concentration_Duration": "IL-1β 預處理（未改變體外基本表型）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ COX-2, IL-6, IL-8, CXCR4 表現；調節腹腔巨噬細胞極化與脾臟／腸繫膜淋巴結免疫平衡",
+    "Efficacy_Change": "強化 MSC 透過 CXCR4 歸巢至發炎腸道之能力，顯著減緩 DSS 誘導小鼠結腸炎",
+    "Effect_Duration": "體內 DSS 急性腸炎模型顯著提升腸道歸巢與抗發炎療效；摘要未標註洗滌後 CXCR4 衰退曲線",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "DSS-induced murine colitis",
+    "Key_Findings": "經典 IL-1β 預處理研究：同時提升 COX-2 免疫抑制與 CXCR4 發炎部位歸巢雙重優勢。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/23085948/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "21437189",
+    "DOI": "10.4061/2011/235176",
+    "Year": "2011",
+    "PubDate": "2011 Mar 03",
+    "Title": "Fibroblast Growth Factor-2 Enhances Expansion of Human Bone Marrow-Derived Mesenchymal Stromal Cells without Diminishing Their Immunosuppressive Potential.",
+    "Journal": "Stem cells international",
+    "MSC_Source": "Human BM-MSCs (5 donors)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "FGF-2 (Fibroblast growth factor-2)",
+    "Concentration_Duration": "持續添加擴增至 13 代（P7 達 3,500 倍、P13 達 240,000 倍擴增）",
+    "Product_Form": "分泌體／條件培養基 (Conditioned Medium)",
+    "Altered_Genes_Pathways": "摘要未列特定基因表現數據",
+    "Efficacy_Change": "大幅提升擴增倍數而不損同代次免疫抑制力（同倍增數下優於對照）；但 5 位供者中有 2 位隨長期擴增仍喪失抑制力",
+    "Effect_Duration": "追蹤達 13 個繼代（P13）；3/5 供者維持免疫抑制力，2/5 隨擴增衰退（警示供者異質性）",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "In vitro immunosuppression assay across 13 passages (GVHD context)",
+    "Key_Findings": "FGF-2 可擴增 BM-MSC 達 24 萬倍而不直接破壞抑炎力，但部分供者在高代次仍會失效，須做批次效力檢定。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/21437189/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "20047066",
+    "DOI": "10.1007/s10529-009-0198-8",
+    "Year": "2010",
+    "PubDate": "2010 May",
+    "Title": "Platelet-rich plasma and 1,25(OH)2 vitamin D3 synergistically stimulate osteogenic differentiation of adult human mesenchymal stem cells.",
+    "Journal": "Biotechnology letters",
+    "MSC_Source": "Adult human MSCs (hMSCs)",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "生物基質／維生素與體液",
+    "Additive_Name": "Platelet-rich plasma (PRP) + 1,25(OH)2 Vitamin D3 (Calcitriol)",
+    "Concentration_Duration": "單獨或同步／序列共處理 PRP 與活性維生素 D3",
+    "Product_Form": "活細胞 (Live hMSCs)",
+    "Altered_Genes_Pathways": "序列實驗證實為 PRP 調控 1,25(OH)2D3 誘導之成骨分化路徑",
+    "Efficacy_Change": "關鍵交互作用：PRP 單用會「抑制」成骨分化（僅促增殖），但與 1,25(OH)2D3 合併時轉為「協同促進」成骨分化",
+    "Effect_Duration": "體外成骨分化誘導週期評估；展現添加物組合交互作用可徹底反轉單一添加物方向",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Human MSC proliferation & osteogenic differentiation (in vitro)",
+    "Key_Findings": "經典交互作用範例：單用 PRP 抑制 hMSC 成骨，但併用活性維生素 D3 反而協同放大成骨分化。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/20047066/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "19842915",
+    "DOI": "10.1089/ten.TEA.2009.0100",
+    "Year": "2010",
+    "PubDate": "2010 Mar",
+    "Title": "Fibroblast growth factor-2 enhances proliferation and delays loss of chondrogenic potential in human adult bone-marrow-derived mesenchymal stem cells.",
+    "Journal": "Tissue engineering. Part A",
+    "MSC_Source": "Human adult BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "FGF-2 (Fibroblast growth factor-2)",
+    "Concentration_Duration": "長期擴增持續添加 FGF-2（追蹤 P1、P4 至 P7 繼代）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "P4 微陣列檢出 334 個差異轉錄本；與成軟骨能力交集 49 基因，關鍵候選包含 ANGPT1, SFRP1, STEAP1",
+    "Efficacy_Change": "顯著加速擴增並延緩成軟骨分化能力流失（對照組 P4 即衰退、P7 失效；FGF-2 組維持至 P7）",
+    "Effect_Duration": "長期添加可將成軟骨潛能維持至第 7 代（P7，部分批次 P7 後仍下降）；屬長期繼代追蹤研究",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Long-term expansion & in vitro chondrogenesis (P1–P7)",
+    "Key_Findings": "FGF-2 長期擴增延緩人類 BM-MSC 成軟骨能力衰退，並鎖定 ANGPT1/SFRP1/STEAP1 等 49 個潛在標記基因。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/19842915/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "20436665",
+    "DOI": "10.1371/journal.pone.0010088",
+    "Year": "2010",
+    "PubDate": "2010 Apr 26",
+    "Title": "A new mesenchymal stem cell (MSC) paradigm: polarization into a pro-inflammatory MSC1 or an Immunosuppressive MSC2 phenotype.",
+    "Journal": "PloS one",
+    "MSC_Source": "Human multipotent MSCs (hMSCs)",
+    "Cell_Type_Group": "Mixed / General MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "TLR3 agonist vs TLR4 agonist (Poly(I:C) / LPS)",
+    "Concentration_Duration": "低劑量、短期 TLR 預刺激協議（low-level, short-term TLR priming）",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "TLR4 → 促炎介質表型（MSC1）；TLR3 → 免疫抑制介質表型（MSC2）；影響遷移與侵襲",
+    "Efficacy_Change": "體外 PBMC 共培養中，TLR3 預刺激（MSC2）抑制 T 細胞活化，TLR4 預刺激（MSC1）反而允許 T 細胞活化",
+    "Effect_Duration": "短期預刺激誘導體外極化表型（MSC1/MSC2 模型）；摘要未測定撤刺激後極化狀態可維持多久",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Allogeneic PBMC co-culture (in vitro polarization paradigm)",
+    "Key_Findings": "提出經典 MSC1（促炎，TLR4）／MSC2（抑炎，TLR3）極化假說，解釋 TLR 刺激結果分歧之原因。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/20436665/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "19218529",
+    "DOI": "10.1124/jpet.109.150839",
+    "Year": "2009",
+    "PubDate": "2009 May",
+    "Title": "Pharmacological preconditioning of mesenchymal stem cells with trimetazidine (1-[2,3,4-trimethoxybenzyl]piperazine) protects hypoxic cells against oxidative stress and enhances recovery of myocardial function in infarcted heart through Bcl-2 expression.",
+    "Journal": "The Journal of pharmacology and experimental therapeutics",
+    "MSC_Source": "Rat BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Trimetazidine (TMZ)",
+    "Concentration_Duration": "10 μM TMZ 預處理 6 小時（10 μM, 6 h；於 2% O2 缺氧＋100 μM H2O2 測試）",
+    "Product_Form": "活細胞 (Live BMSCs)",
+    "Altered_Genes_Pathways": "↑ Bcl-2 mRNA 與蛋白、↑ HIF-1α, Survivin, p-Akt 蛋白表現",
+    "Efficacy_Change": "保護缺氧氧化壓力下之 BMSC 活性與代謝，並在大鼠永久性冠狀動脈結紮心肌梗塞模型顯著促進心功能恢復",
+    "Effect_Duration": "僅需 6 小時短期預處理即於體內心肌梗塞維持 p-Akt 與 Bcl-2 上調及心功能恢復；摘要未列終點週數",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Myocardial infarction (LAD ligation, rat)",
+    "Key_Findings": "10 μM TMZ 短期預處理 6 小時即透過 HIF-1α/Survivin/p-Akt/Bcl-2 軸強化心肌梗塞移植療效。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/19218529/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "18467662",
+    "DOI": "10.1634/stemcells.2007-1000",
+    "Year": "2008",
+    "PubDate": "2008 Jul",
+    "Title": "Ex vivo pretreatment with melatonin improves survival, proangiogenic/mitogenic activity, and efficiency of mesenchymal stem cells injected into ischemic kidney.",
+    "Journal": "Stem cells (Dayton, Ohio)",
+    "MSC_Source": "Bone marrow MSCs (BM-MSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Small Molecule / Drug",
+    "Additive_Type": "小分子藥物／化合物",
+    "Additive_Name": "Melatonin (褪黑激素)",
+    "Concentration_Duration": "離體（Ex vivo）褪黑激素預處理後腎實質注射",
+    "Product_Form": "活細胞與分泌體 (Live MSCs & CM)",
+    "Altered_Genes_Pathways": "經褪黑激素受體 ↑ Catalase, SOD1（抗氧化酶）、↑ bFGF, HGF（旁分泌生長因子）",
+    "Efficacy_Change": "大幅提升腎臟移植後 MSC 存活率、刺激內皮管腔形成與腎小管上皮增殖，加速急性腎衰竭功能恢復",
+    "Effect_Duration": "顯著延長移植至缺血腎臟後之體內存活並加速腎功能恢復；摘要未列具體天數",
+    "Duration_Tag": "摘要未標註持久度",
+    "Disease_Model": "Acute renal failure / ischemic kidney (rat)",
+    "Key_Findings": "褪黑激素預處理經典研究：經受體誘導 Catalase/SOD1/bFGF/HGF，大幅強化缺血腎臟存活與修復。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/18467662/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "16123384",
+    "DOI": "",
+    "Year": "2006",
+    "PubDate": "2006 Feb",
+    "Title": "Role for interferon-gamma in the immunomodulatory activity of human bone marrow mesenchymal stem cells.",
+    "Journal": "Stem cells (Dayton, Ohio)",
+    "MSC_Source": "Human bone marrow MSCs (hBM-MSCs)",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Cytokine / Inflammatory Licensing",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "IFN-γ",
+    "Concentration_Duration": "外加 IFN-γ 刺激（確切濃度與小時數摘要未列）",
+    "Product_Form": "活細胞 (Live MSCs, 非接觸依賴)",
+    "Altered_Genes_Pathways": "↑ IDO 酵素活性（Indoleamine 2,3-dioxygenase）",
+    "Efficacy_Change": "體外抑制活化 CD4+/CD8+ T 細胞、NK 細胞及外加 IFN-γ 後之活化 B 細胞增殖（非接觸依賴）",
+    "Effect_Duration": "體外共培養免疫抑制機制驗證；未測定撤除 IFN-γ 後 IDO 活性持續時長",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Allogeneic T/NK/B cell proliferation assay (in vitro; GVHD mechanism)",
+    "Key_Findings": "經典奠基研究：證實 IFN-γ 透過誘導 MSC 產生 IDO 活性驅動非接觸依賴之免疫抑制作用。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/16123384/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "15521064",
+    "DOI": "",
+    "Year": "2005",
+    "PubDate": "2005 May",
+    "Title": "FGF-2 enhances the mitotic and chondrogenic potentials of human adult bone marrow-derived mesenchymal stem cells.",
+    "Journal": "Journal of cellular physiology",
+    "MSC_Source": "Human adult BM-MSCs",
+    "Cell_Type_Group": "BM-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "蛋白質／細胞激素",
+    "Additive_Name": "FGF-2 (Fibroblast growth factor-2)",
+    "Concentration_Duration": "擴增培養基持續添加 FGF-2（與對照組比較基因微陣列）",
+    "Product_Form": "活細胞 (Live hBM-MSCs)",
+    "Altered_Genes_Pathways": "358 個差異表現轉錄本（↑ 150 個、↓ 208 個）；17% 與增殖相關、20% 與訊號傳導相關、80% 差異 ECM 基因下調",
+    "Efficacy_Change": "細胞體積變小、增殖加速，成軟骨聚集體體積更大、蛋白聚醣含量更高且缺乏異常膠原 I 外層",
+    "Effect_Duration": "擴增期持續添加維持較佳軟骨分化結構品質；早期關鍵基因圖譜研究",
+    "Duration_Tag": "短期／體外觀察 (<2 週)",
+    "Disease_Model": "Human BM-MSC expansion & chondrogenesis microarray (in vitro)",
+    "Key_Findings": "奠基轉錄體研究：FGF-2 重塑 358 個轉錄本（大幅下調多數 ECM 基因），提升人類 BM-MSC 增殖與軟骨分化品質。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/15521064/",
+    "Date_Added": "2026-12-24"
+  },
+  {
+    "PMID": "15725748",
+    "DOI": "",
+    "Year": "2005",
+    "PubDate": "2005 Feb",
+    "Title": "Accelerated growth and prolonged lifespan of adipose tissue-derived human mesenchymal stem cells in a medium using reduced calcium and antioxidants.",
+    "Journal": "Stem cells and development",
+    "MSC_Source": "Human adipose-derived MSCs (hAD-MSCs)",
+    "Cell_Type_Group": "AD-MSC",
+    "Additive_Category": "Growth Factor / Biological Supplement",
+    "Additive_Type": "生物基質／維生素與體液",
+    "Additive_Name": "Reduced Calcium + NAC + L-Ascorbic acid-2-phosphate",
+    "Concentration_Duration": "長期培養於低鈣且添加 NAC 與維生素 C 磷酸鹽之培養基",
+    "Product_Form": "活細胞 (Live MSCs)",
+    "Altered_Genes_Pathways": "↑ Oct-4 表現、維持非貼附軟瓊脂生長特徵與三系分化潛能",
+    "Efficacy_Change": "大幅加速人類脂肪 MSC 生長速率並延長體外培養壽命（lifespan），同時保留脂肪、成骨與成軟骨分化力",
+    "Effect_Duration": "持續性延長多繼代體外培養壽命（prolonged lifespan）；屬複合培養基配方，效果不可歸因於單一成分",
+    "Duration_Tag": "中長期觀察 (≥2 週)",
+    "Disease_Model": "Long-term hAD-MSC expansion & trilineage differentiation (in vitro)",
+    "Key_Findings": "早期關鍵配方：低鈣合併抗氧化物（NAC + AsA-2P）顯著加速人類脂肪幹細胞擴增並延壽。",
+    "PubMed_URL": "https://pubmed.ncbi.nlm.nih.gov/15725748/",
+    "Date_Added": "2026-12-24"
+  }
+];
+
+    const GENE_CHIPS = [
+      { label: "IDO / Kynurenine", q: "IDO" },
+      { label: "COX-2 / PGE2", q: "PGE2" },
+      { label: "HIF-1α", q: "HIF-1" },
+      { label: "CXCR4 / SDF-1", q: "CXCR4" },
+      { label: "TNF-α", q: "TNF-α" },
+      { label: "TGF-β", q: "TGF-β" },
+      { label: "Nrf2 / SOD", q: "SOD" },
+      { label: "VEGF / HGF", q: "VEGF" },
+      { label: "mTOR / 自噬", q: "mTOR" },
+      { label: "Bcl-2 / BAX", q: "Bcl" },
+      { label: "p16 / p21 / 端粒", q: "p21" },
+      { label: "H3K27 / ATAC 表觀", q: "表觀" }
+    ];
+
+    const CHART_COLORS = [
+      "var(--chart-1)",
+      "var(--chart-2)",
+      "var(--chart-3)",
+      "var(--chart-4)",
+      "var(--chart-5)",
+      "var(--chart-6)"
+    ];
+
+    const state = {
+      search: "",
+      additiveType: "ALL",
+      cellGroup: "ALL",
+      productForm: "ALL",
+      durationTag: "ALL",
+      yearEra: "ALL",
+      geneChip: "",
+      selectedPmid: RECORDS[0].PMID,
+      comparePmids: ["43034239", "43098995", "40180273", "38443999"],
+      activeTab: "explorer",
+      sortKey: "PubDate",
+      sortDir: "desc"
+    };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function highlightGenes(text) {
+      const safe = escapeHtml(text);
+      return safe
+        .replace(/(↑\s*[^；;,。]+)/g, '<span class="gene-up">$1</span>')
+        .replace(/(↓\s*[^；;,。]+)/g, '<span class="gene-down">$1</span>');
+    }
+
+    function durationBadgeStyle(tag) {
+      if (tag === "表觀／體內持久證據") {
+        return "border-[var(--success)] text-[var(--success)] bg-[var(--content)]";
+      }
+      if (tag === "中長期觀察 (≥2 週)") {
+        return "border-[var(--primary)] text-[var(--primary)] bg-[var(--content)]";
+      }
+      if (tag === "撤除後衰退／短暫效應") {
+        return "border-[var(--error)] text-[var(--error)] bg-[var(--content)]";
+      }
+      if (tag === "短期／體外觀察 (<2 週)") {
+        return "border-[var(--warning)] text-[var(--warning)] bg-[var(--content)]";
+      }
+      return "border-[var(--border)] text-[var(--muted-foreground)] bg-[var(--content)]";
+    }
+
+    function matchesForm(rec, formFilter) {
+      if (formFilter === "ALL") return true;
+      const f = rec.Product_Form;
+      if (formFilter === "LIVE") return f.includes("活細胞");
+      if (formFilter === "SECRETOME") return f.includes("分泌體") || f.includes("CM");
+      if (formFilter === "EV") return f.includes("外泌體") || f.includes("EV") || f.includes("Exosome");
+      return true;
+    }
+
+    function matchesEra(rec, era) {
+      if (era === "ALL") return true;
+      const y = parseInt(rec.Year, 10) || 0;
+      if (era === "2025+") return y >= 2025;
+      if (era === "2020-2024") return y >= 2020 && y <= 2024;
+      if (era === "<=2019") return y > 0 && y <= 2019;
+      return true;
+    }
+
+    function getFilteredRecords() {
+      const q = state.search.trim().toLowerCase();
+      const g = state.geneChip.trim().toLowerCase();
+      return RECORDS.filter(r => {
+        if (state.additiveType !== "ALL" && r.Additive_Type !== state.additiveType) return false;
+        if (state.cellGroup !== "ALL" && r.Cell_Type_Group !== state.cellGroup) return false;
+        if (!matchesForm(r, state.productForm)) return false;
+        if (state.durationTag !== "ALL" && r.Duration_Tag !== state.durationTag) return false;
+        if (!matchesEra(r, state.yearEra)) return false;
+        if (g) {
+          const hay = (r.Altered_Genes_Pathways + " " + r.Key_Findings + " " + r.Additive_Name).toLowerCase();
+          if (!hay.includes(g)) return false;
+        }
+        if (q) {
+          const full = [
+            r.PMID, r.DOI, r.Title, r.Journal, r.MSC_Source, r.Cell_Type_Group,
+            r.Additive_Type, r.Additive_Name, r.Concentration_Duration, r.Product_Form,
+            r.Altered_Genes_Pathways, r.Efficacy_Change, r.Effect_Duration, r.Disease_Model, r.Key_Findings
+          ].join(" ").toLowerCase();
+          if (!full.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function initFilters() {
+      // Additive types
+      const types = ["ALL", ...new Set(RECORDS.map(r => r.Additive_Type))];
+      const pillsEl = document.getElementById("additive-type-pills");
+      pillsEl.innerHTML = types.map(t => `
+        <button type="button" data-additive-type="${escapeHtml(t)}"
+          class="additive-pill text-xs px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">
+          ${t === "ALL" ? "全部類型" : escapeHtml(t)}
+        </button>
+      `).join("");
+      pillsEl.querySelectorAll(".additive-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.additiveType = btn.dataset.additiveType;
+          render();
+        });
+      });
+
+      // Cell groups
+      const cellSel = document.getElementById("filter-cell");
+      [...new Set(RECORDS.map(r => r.Cell_Type_Group))].sort().forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        cellSel.appendChild(opt);
+      });
+      cellSel.addEventListener("change", () => { state.cellGroup = cellSel.value; render(); });
+
+      // Product form
+      const formSel = document.getElementById("filter-form");
+      formSel.addEventListener("change", () => { state.productForm = formSel.value; render(); });
+
+      // Duration tags
+      const durOrder = ["表觀／體內持久證據", "中長期觀察 (≥2 週)", "撤除後衰退／短暫效應", "短期／體外觀察 (<2 週)", "摘要未標註持久度"];
+      const durSel = document.getElementById("filter-duration");
+      durOrder.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = d;
+        durSel.appendChild(opt);
+      });
+      durSel.addEventListener("change", () => { state.durationTag = durSel.value; render(); });
+
+      // Year era
+      const eraSel = document.getElementById("filter-era");
+      eraSel.addEventListener("change", () => { state.yearEra = eraSel.value; render(); });
+
+      // Gene chips
+      const geneEl = document.getElementById("gene-quick-chips");
+      geneEl.innerHTML = GENE_CHIPS.map(c => `
+        <button type="button" data-gene="${escapeHtml(c.q)}"
+          class="gene-chip text-xs px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">
+          ${escapeHtml(c.label)}
+        </button>
+      `).join("");
+      geneEl.querySelectorAll(".gene-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.geneChip = state.geneChip === btn.dataset.gene ? "" : btn.dataset.gene;
+          render();
+        });
+      });
+
+      // Search input
+      document.getElementById("search-input").addEventListener("input", e => {
+        state.search = e.target.value;
+        render();
+      });
+
+      // Mobile filter toggle
+      document.getElementById("btn-toggle-filters").addEventListener("click", () => {
+        document.getElementById("filter-controls").classList.toggle("hidden");
+      });
+
+      // Reset
+      document.getElementById("btn-reset-all").addEventListener("click", () => {
+        state.search = "";
+        state.additiveType = "ALL";
+        state.cellGroup = "ALL";
+        state.productForm = "ALL";
+        state.durationTag = "ALL";
+        state.yearEra = "ALL";
+        state.geneChip = "";
+        document.getElementById("search-input").value = "";
+        cellSel.value = "ALL";
+        formSel.value = "ALL";
+        durSel.value = "ALL";
+        eraSel.value = "ALL";
+        render();
+      });
+
+      // Export filtered CSV
+      document.getElementById("btn-export-csv").addEventListener("click", () => {
+        const rows = getFilteredRecords();
+        const cols = [
+          "PMID","DOI","PubDate","Additive_Type","Additive_Name","Concentration_Duration",
+          "MSC_Source","Product_Form","Altered_Genes_Pathways","Efficacy_Change",
+          "Effect_Duration","Duration_Tag","Disease_Model","Journal","Title","PubMed_URL"
+        ];
+        const csvLines = [
+          cols.join(","),
+          ...rows.map(r => cols.map(c => `"${String(r[c] || "").replace(/"/g, '""')}"`).join(","))
+        ];
+        const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `msc_additives_filtered_${rows.length}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      // Table sort
+      document.querySelectorAll("th[data-sort]").forEach(th => {
+        th.addEventListener("click", () => {
+          const key = th.dataset.sort;
+          if (state.sortKey === key) {
+            state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+          } else {
+            state.sortKey = key;
+            state.sortDir = "asc";
+          }
+          render();
+        });
+      });
+
+      // Close mobile modal
+      document.getElementById("btn-close-modal").addEventListener("click", () => {
+        document.getElementById("mobile-modal").classList.add("hidden");
+      });
+    }
+
+    function renderBarChart(containerId, items, activeValue, onClickValue) {
+      const el = document.getElementById(containerId);
+      const maxVal = Math.max(1, ...items.map(i => i.count));
+      el.innerHTML = `<div class="space-y-2">` + items.map((item, idx) => {
+        const pct = Math.round((item.count / maxVal) * 100);
+        const isActive = activeValue === item.key;
+        const color = CHART_COLORS[idx % CHART_COLORS.length];
+        return `
+          <button type="button" data-bar-key="${escapeHtml(item.key)}"
+            class="w-full text-left group cursor-pointer rounded-md p-1 -mx-1 transition ${isActive ? 'bg-[var(--secondary)]' : 'hover:bg-[var(--content)]'}">
+            <div class="flex items-center justify-between text-xs mb-1 gap-2">
+              <span class="truncate ${isActive ? 'font-semibold text-[var(--foreground)]' : 'text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]'}">${escapeHtml(item.label)}</span>
+              <span class="font-mono tabular-nums text-[var(--foreground)] shrink-0">${item.count}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--border)]">
+              <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${color};"></div>
+            </div>
+          </button>
+        `;
+      }).join("") + `</div>`;
+
+      el.querySelectorAll("button[data-bar-key]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.barKey;
+          onClickValue(activeValue === k ? "ALL" : k);
+        });
+      });
+    }
+
+    function buildDetailHtml(r) {
+      if (!r) {
+        return `<div class="text-xs text-[var(--muted-foreground)] py-8 text-center">請從左側點選任一文獻卡片以檢視完整機轉與持續時間資料。</div>`;
+      }
+      const inCompare = state.comparePmids.includes(r.PMID);
+      const doiUrl = r.DOI ? `https://doi.org/${encodeURIComponent(r.DOI)}` : "";
+      return `
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">${escapeHtml(r.Additive_Type)}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full border ${durationBadgeStyle(r.Duration_Tag)}">${escapeHtml(r.Duration_Tag)}</span>
+              </div>
+              <h3 class="text-base font-bold text-[var(--foreground)] leading-snug">${escapeHtml(r.Additive_Name)}</h3>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(r.MSC_Source)} ｜ ${escapeHtml(r.Product_Form)}</p>
+            </div>
+            <button type="button" data-toggle-compare="${r.PMID}"
+              class="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer transition ${inCompare ? 'chip-active' : 'border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)]'}">
+              ${inCompare ? "✓ 已加入比較" : "+ 加入比較"}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1">處理條件（濃度／時間）</div>
+              <div class="text-xs text-[var(--foreground)] leading-relaxed">${escapeHtml(r.Concentration_Duration)}</div>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1">驗證疾病／實驗模型</div>
+              <div class="text-xs text-[var(--foreground)] leading-relaxed">${escapeHtml(r.Disease_Model)}</div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1">基因表現與訊號路徑改變</div>
+            <div class="text-xs text-[var(--foreground)] leading-relaxed">${highlightGenes(r.Altered_Genes_Pathways)}</div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1">藥效與功能改變</div>
+            <div class="text-xs text-[var(--foreground)] leading-relaxed">${escapeHtml(r.Efficacy_Change)}</div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--content)] border-l-4 border border-[var(--border)]" style="border-left-color: var(--primary);">
+            <div class="text-xs font-semibold text-[var(--foreground)] mb-1">改變可持續多久（持久度／觀察終點）</div>
+            <div class="text-xs text-[var(--foreground)] leading-relaxed">${escapeHtml(r.Effect_Duration)}</div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1">核心結論摘要</div>
+            <div class="text-xs text-[var(--foreground)] leading-relaxed">${escapeHtml(r.Key_Findings)}</div>
+          </div>
+
+          <div class="pt-3 border-t border-[var(--border)] space-y-2">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">文獻資料來源</div>
+            <div class="text-xs font-medium text-[var(--foreground)] leading-snug">${escapeHtml(r.Title)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">
+              <em>${escapeHtml(r.Journal)}</em> (${escapeHtml(r.PubDate)}) ｜ PMID: <span class="font-mono text-[var(--foreground)]">${escapeHtml(r.PMID)}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <a href="${r.PubMed_URL}" target="_blank" rel="noopener"
+                class="text-xs px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
+                開啟 PubMed 原文 ↗
+              </a>
+              ${doiUrl ? `<a href="${doiUrl}" target="_blank" rel="noopener"
+                class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--link)] hover:bg-[var(--secondary)] transition">
+                DOI: ${escapeHtml(r.DOI)} ↗
+              </a>` : ""}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindCompareButtons(root) {
+      root.querySelectorAll("[data-toggle-compare]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const pmid = btn.dataset.toggleCompare;
+          const idx = state.comparePmids.indexOf(pmid);
+          if (idx >= 0) {
+            state.comparePmids.splice(idx, 1);
+          } else {
+            if (state.comparePmids.length >= 4) {
+              state.comparePmids.shift();
+            }
+            state.comparePmids.push(pmid);
+          }
+          render();
+        });
+      });
+    }
+
+    function render() {
+      const filtered = getFilteredRecords();
+
+      // Sync controls visual state
+      document.querySelectorAll(".additive-pill").forEach(btn => {
+        btn.classList.toggle("chip-active", btn.dataset.additiveType === state.additiveType);
+      });
+      document.querySelectorAll(".gene-chip").forEach(btn => {
+        btn.classList.toggle("chip-active", btn.dataset.gene === state.geneChip);
+      });
+      document.getElementById("filter-cell").value = state.cellGroup;
+      document.getElementById("filter-form").value = state.productForm;
+      document.getElementById("filter-duration").value = state.durationTag;
+      document.getElementById("filter-era").value = state.yearEra;
+
+      // Update KPIs
+      document.getElementById("kpi-filtered").textContent = filtered.length;
+      document.getElementById("kpi-total").textContent = `/ ${RECORDS.length} 篇`;
+      document.getElementById("kpi-additives").textContent = new Set(filtered.map(r => r.Additive_Name)).size;
+      document.getElementById("kpi-cells").textContent = new Set(filtered.map(r => r.Cell_Type_Group)).size;
+      document.getElementById("kpi-durable").textContent = filtered.filter(
+        r => r.Duration_Tag === "表觀／體內持久證據" || r.Duration_Tag === "中長期觀察 (≥2 週)"
+      ).length;
+      document.getElementById("kpi-washout").textContent = filtered.filter(
+        r => r.Duration_Tag === "撤除後衰退／短暫效應"
+      ).length;
+
+      // Update compare badge
+      document.getElementById("compare-badge").textContent = `${state.comparePmids.length}/4`;
+
+      // Active filter summary
+      const activeParts = [];
+      if (state.additiveType !== "ALL") activeParts.push(`類型: ${state.additiveType}`);
+      if (state.cellGroup !== "ALL") activeParts.push(`細胞: ${state.cellGroup}`);
+      if (state.productForm !== "ALL") activeParts.push(`型態: ${state.productForm}`);
+      if (state.durationTag !== "ALL") activeParts.push(`持久度: ${state.durationTag}`);
+      if (state.yearEra !== "ALL") activeParts.push(`年份: ${state.yearEra}`);
+      if (state.geneChip) activeParts.push(`基因: ${state.geneChip}`);
+      if (state.search.trim()) activeParts.push(`搜尋: "${state.search.trim()}"`);
+      document.getElementById("active-filter-summary").textContent =
+        activeParts.length ? `目前篩選：${activeParts.join(" · ")}` : "顯示全部文獻";
+
+      // Update Cross-Filter Charts (counts computed from full RECORDS for additive type, or filtered for visual insight — using filtered keeps numbers consistent!)
+      const countBy = (arr, key) => {
+        const m = new Map();
+        arr.forEach(r => m.set(r[key], (m.get(r[key]) || 0) + 1));
+        return [...m.entries()].map(([k, count]) => ({ key: k, label: k, count })).sort((a, b) => b.count - a.count);
+      };
+
+      renderBarChart("chart-additive-type", countBy(RECORDS, "Additive_Type"), state.additiveType, v => {
+        state.additiveType = v;
+        render();
+      });
+      renderBarChart("chart-cell-type", countBy(filtered.length ? filtered : RECORDS, "Cell_Type_Group").slice(0, 6), state.cellGroup, v => {
+        state.cellGroup = v;
+        render();
+      });
+      const durOrder = ["表觀／體內持久證據", "中長期觀察 (≥2 週)", "撤除後衰退／短暫效應", "短期／體外觀察 (<2 週)", "摘要未標註持久度"];
+      const durCounts = durOrder.map(d => ({
+        key: d,
+        label: d,
+        count: (filtered.length ? filtered : RECORDS).filter(r => r.Duration_Tag === d).length
+      }));
+      renderBarChart("chart-duration", durCounts, state.durationTag, v => {
+        state.durationTag = v;
+        render();
+      });
+
+      // Tabs visibility
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("tab-active", btn.dataset.tab === state.activeTab);
+      });
+      document.getElementById("view-explorer").classList.toggle("hidden", state.activeTab !== "explorer");
+      document.getElementById("view-compare").classList.toggle("hidden", state.activeTab !== "compare");
+      document.getElementById("view-table").classList.toggle("hidden", state.activeTab !== "table");
+
+      // Ensure selectedPmid is valid
+      if (filtered.length && !filtered.some(r => r.PMID === state.selectedPmid)) {
+        state.selectedPmid = filtered[0].PMID;
+      }
+
+      // Render Explorer Cards
+      const cardsEl = document.getElementById("cards-container");
+      if (!filtered.length) {
+        cardsEl.innerHTML = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center space-y-2">
+            <div class="text-sm font-semibold text-[var(--foreground)]">找不到符合條件的文獻</div>
+            <p class="text-xs text-[var(--muted-foreground)]">請放寬搜尋字詞或點擊上方「重設篩選」。</p>
+          </div>`;
+      } else {
+        cardsEl.innerHTML = filtered.map(r => {
+          const isSelected = r.PMID === state.selectedPmid;
+          const inCompare = state.comparePmids.includes(r.PMID);
+          return `
+            <article data-card-pmid="${r.PMID}"
+              class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 cursor-pointer transition hover:border-[var(--primary)] ${isSelected ? 'card-selected' : ''}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">${escapeHtml(r.Additive_Type)}</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]">${escapeHtml(r.Cell_Type_Group)}</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full border ${durationBadgeStyle(r.Duration_Tag)}">${escapeHtml(r.Duration_Tag)}</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-[var(--foreground)]">${escapeHtml(r.Additive_Name)}</h3>
+                </div>
+                <button type="button" data-toggle-compare="${r.PMID}"
+                  class="shrink-0 text-xs px-2 py-1 rounded-md border cursor-pointer transition ${inCompare ? 'chip-active' : 'border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">
+                  ${inCompare ? "✓ 比較中" : "+ 比較"}
+                </button>
+              </div>
+
+              <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div class="min-w-0">
+                  <span class="text-[var(--muted-foreground)]">處理條件：</span>
+                  <span class="text-[var(--foreground)]">${escapeHtml(r.Concentration_Duration)}</span>
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[var(--muted-foreground)]">產物型態：</span>
+                  <span class="text-[var(--foreground)]">${escapeHtml(r.Product_Form)}</span>
+                </div>
+              </div>
+
+              <div class="mt-2 text-xs leading-relaxed">
+                <span class="text-[var(--muted-foreground)]">基因／路徑：</span>
+                <span>${highlightGenes(r.Altered_Genes_Pathways)}</span>
+              </div>
+
+              <div class="mt-1.5 text-xs leading-relaxed">
+                <span class="text-[var(--muted-foreground)]">藥效改變：</span>
+                <span class="text-[var(--foreground)]">${escapeHtml(r.Efficacy_Change)}</span>
+              </div>
+
+              <div class="mt-2 pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-[var(--muted-foreground)] truncate max-w-full sm:max-w-[70%]">
+                  ⏱ ${escapeHtml(r.Effect_Duration)}
+                </span>
+                <a href="${r.PubMed_URL}" target="_blank" rel="noopener" onclick="event.stopPropagation()"
+                  class="text-[var(--link)] hover:underline font-mono shrink-0">
+                  PMID:${r.PMID} ↗
+                </a>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        cardsEl.querySelectorAll("article[data-card-pmid]").forEach(card => {
+          card.addEventListener("click", () => {
+            state.selectedPmid = card.dataset.cardPmid;
+            render();
+            if (window.innerWidth < 1024) {
+              document.getElementById("mobile-modal").classList.remove("hidden");
+            }
+          });
+        });
+        bindCompareButtons(cardsEl);
+      }
+
+      // Render Detail Panels
+      const selRec = RECORDS.find(r => r.PMID === state.selectedPmid) || filtered[0];
+      const detailHtml = buildDetailHtml(selRec);
+      const desktopDetail = document.getElementById("detail-content-desktop");
+      const mobileDetail = document.getElementById("detail-content-mobile");
+      desktopDetail.innerHTML = detailHtml;
+      mobileDetail.innerHTML = detailHtml;
+      bindCompareButtons(desktopDetail);
+      bindCompareButtons(mobileDetail);
+
+      // Render Comparison Matrix
+      const compEl = document.getElementById("compare-container");
+      const compRows = state.comparePmids.map(id => RECORDS.find(r => r.PMID === id)).filter(Boolean);
+      if (!compRows.length) {
+        compEl.innerHTML = `<div class="text-xs text-[var(--muted-foreground)] py-8 text-center">尚未選擇比較項目。請在「互動卡片與詳情檢視」中點擊「+ 比較」（最多可同時並排 4 種添加物）。</div>`;
+      } else {
+        const dims = [
+          { label: "添加物類型", fn: r => escapeHtml(r.Additive_Type) },
+          { label: "處理條件（濃度／時間）", fn: r => escapeHtml(r.Concentration_Duration) },
+          { label: "細胞種類與型態", fn: r => `${escapeHtml(r.MSC_Source)}<div class="text-[var(--muted-foreground)] mt-0.5">${escapeHtml(r.Product_Form)}</div>` },
+          { label: "改變基因與訊號路徑", fn: r => highlightGenes(r.Altered_Genes_Pathways) },
+          { label: "藥效與功能改變", fn: r => escapeHtml(r.Efficacy_Change) },
+          { label: "改變可持續多久", fn: r => `<div class="mb-1"><span class="px-2 py-0.5 rounded-full border ${durationBadgeStyle(r.Duration_Tag)}">${escapeHtml(r.Duration_Tag)}</span></div>${escapeHtml(r.Effect_Duration)}` },
+          { label: "疾病／驗證模型", fn: r => escapeHtml(r.Disease_Model) },
+          { label: "文獻資料來源", fn: r => `<div class="font-medium mb-1">${escapeHtml(r.Title)}</div><div class="text-[var(--muted-foreground)]">${escapeHtml(r.Journal)} (${escapeHtml(r.PubDate)})</div><a href="${r.PubMed_URL}" target="_blank" rel="noopener" class="text-[var(--link)] underline font-mono mt-1 inline-block">PMID:${r.PMID} ↗</a>` }
+        ];
+        compEl.innerHTML = `
+          <table class="w-full text-left border-collapse text-xs min-w-[640px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--content)]">
+                <th class="p-3 w-36 font-semibold text-[var(--muted-foreground)]">比較維度</th>
+                ${compRows.map(r => `
+                  <th class="p-3 font-bold text-[var(--foreground)] align-top">
+                    <div class="flex items-start justify-between gap-2">
+                      <span>${escapeHtml(r.Additive_Name)}</span>
+                      <button type="button" data-toggle-compare="${r.PMID}" class="text-xs px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">移除</button>
+                    </div>
+                  </th>
+                `).join("")}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              ${dims.map(d => `
+                <tr>
+                  <td class="p-3 font-semibold text-[var(--muted-foreground)] bg-[var(--content)] align-top">${d.label}</td>
+                  ${compRows.map(r => `<td class="p-3 text-[var(--foreground)] align-top leading-relaxed">${d.fn(r)}</td>`).join("")}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+        bindCompareButtons(compEl);
+      }
+
+      // Render Sortable Table
+      const sorted = [...filtered].sort((a, b) => {
+        const va = String(a[state.sortKey] || "");
+        const vb = String(b[state.sortKey] || "");
+        return state.sortDir === "asc" ? va.localeCompare(vb) : vb.localeCompare(va);
+      });
+      const tbody = document.getElementById("table-body");
+      tbody.innerHTML = sorted.map(r => `
+        <tr data-row-pmid="${r.PMID}" class="hover:bg-[var(--content)] cursor-pointer transition">
+          <td class="p-2.5 whitespace-nowrap font-mono text-[var(--muted-foreground)]">${escapeHtml(r.PubDate)}</td>
+          <td class="p-2.5 font-semibold text-[var(--foreground)] min-w-[140px]">${escapeHtml(r.Additive_Name)}</td>
+          <td class="p-2.5 whitespace-nowrap text-[var(--muted-foreground)]">${escapeHtml(r.Additive_Type)}</td>
+          <td class="p-2.5 min-w-[140px] text-[var(--foreground)]">${escapeHtml(r.Concentration_Duration)}</td>
+          <td class="p-2.5 whitespace-nowrap text-[var(--foreground)]">${escapeHtml(r.Cell_Type_Group)}</td>
+          <td class="p-2.5 min-w-[200px]">${highlightGenes(r.Altered_Genes_Pathways)}</td>
+          <td class="p-2.5 min-w-[180px] text-[var(--foreground)]">${escapeHtml(r.Efficacy_Change)}</td>
+          <td class="p-2.5 min-w-[180px]">
+            <span class="inline-block mb-1 px-1.5 py-0.5 rounded-full border ${durationBadgeStyle(r.Duration_Tag)}">${escapeHtml(r.Duration_Tag)}</span>
+            <div class="text-[var(--foreground)]">${escapeHtml(r.Effect_Duration)}</div>
+          </td>
+          <td class="p-2.5 whitespace-nowrap">
+            <a href="${r.PubMed_URL}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="text-[var(--link)] underline font-mono">PMID:${r.PMID} ↗</a>
+          </td>
+        </tr>
+      `).join("");
+      tbody.querySelectorAll("tr[data-row-pmid]").forEach(tr => {
+        tr.addEventListener("click", () => {
+          state.selectedPmid = tr.dataset.rowPmid;
+          state.activeTab = "explorer";
+          render();
+          if (window.innerWidth < 1024) {
+            document.getElementById("mobile-modal").classList.remove("hidden");
+          }
+        });
+      });
+    }
+
+    initFilters();
+    render();
+  </script>
+</body>
+</html>
