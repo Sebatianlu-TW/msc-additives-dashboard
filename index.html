@@ -102,6 +102,16 @@
       filter: grayscale(30%);
       opacity: 0.85;
     }
+    .dir-up-active {
+      background-color: var(--success);
+      color: var(--primary-foreground);
+      border-color: var(--success);
+    }
+    .dir-down-active {
+      background-color: var(--error);
+      color: var(--primary-foreground);
+      border-color: var(--error);
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -218,9 +228,16 @@
           </label>
         </div>
 
-        <!-- Quick Gene / Pathway Chips -->
+        <!-- Quick Gene / Pathway Chips (Post-treatment altered genes only + Direction toggle) -->
         <div class="space-y-1.5">
-          <div class="text-xs font-medium text-[var(--muted-foreground)]">熱門調控基因／路徑快篩</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">處理後基因／路徑變化快篩（僅比對基因改變，不含添加物名稱）</span>
+            <div id="gene-dir-toggle" class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5 gap-0.5">
+              <button type="button" data-gene-dir="ALL" class="gene-dir-btn text-xs px-2 py-0.5 rounded-md transition cursor-pointer">全部方向</button>
+              <button type="button" data-gene-dir="UP" class="gene-dir-btn text-xs px-2 py-0.5 rounded-md transition cursor-pointer">僅誘發上調 ↑</button>
+              <button type="button" data-gene-dir="DOWN" class="gene-dir-btn text-xs px-2 py-0.5 rounded-md transition cursor-pointer">僅抑制下調 ↓</button>
+            </div>
+          </div>
           <div id="gene-quick-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
@@ -2627,18 +2644,18 @@
 ];
 
     const GENE_CHIPS = [
-      { label: "IDO / Kynurenine", q: "IDO" },
-      { label: "COX-2 / PGE2", q: "PGE2" },
-      { label: "HIF-1α", q: "HIF-1" },
-      { label: "CXCR4 / SDF-1", q: "CXCR4" },
-      { label: "TNF-α", q: "TNF-α" },
-      { label: "TGF-β", q: "TGF-β" },
-      { label: "Nrf2 / SOD", q: "SOD" },
-      { label: "VEGF / HGF", q: "VEGF" },
-      { label: "mTOR / 自噬", q: "mTOR" },
-      { label: "Bcl-2 / BAX", q: "Bcl" },
-      { label: "p16 / p21 / 端粒", q: "p21" },
-      { label: "H3K27 / ATAC 表觀", q: "表觀" }
+      { id: "IDO", label: "IDO / Kynurenine", terms: ["ido", "kynurenine"] },
+      { id: "PGE2", label: "COX-2 / PGE2", terms: ["cox-2", "cox2", "ptgs2", "pge2", "pge-2"] },
+      { id: "HIF1", label: "HIF-1α", terms: ["hif-1", "hif1"] },
+      { id: "CXCR4", label: "CXCR4 / SDF-1", terms: ["cxcr4", "sdf-1", "sdf1"] },
+      { id: "TNFA", label: "TNF-α", terms: ["tnf-α", "tnf-a", "tnfα"] },
+      { id: "TGFB", label: "TGF-β", terms: ["tgf-β", "tgf-b", "tgfβ"] },
+      { id: "NRF2", label: "Nrf2 / SOD", terms: ["nrf2", "sod"] },
+      { id: "VEGF", label: "VEGF / HGF", terms: ["vegf", "hgf"] },
+      { id: "MTOR", label: "mTOR / 自噬", terms: ["mtor", "自噬", "lc3", "beclin", "atg7", "mitophagy"] },
+      { id: "BCL2", label: "Bcl-2 / BAX", terms: ["bcl-2", "bcl2", "bax"] },
+      { id: "P21", label: "p16 / p21 / 端粒", terms: ["p16", "p21", "rtel1", "端粒"] },
+      { id: "EPI", label: "H3K27 / 表觀重塑", terms: ["h3k27", "表觀", "enhancer", "增強子", "jmjd3"] }
     ];
 
     const CHART_COLORS = [
@@ -2658,6 +2675,7 @@
       durationTag: "ALL",
       yearEra: "ALL",
       geneChip: "",
+      geneDir: "ALL",
       selectedPmid: RECORDS[0].PMID,
       comparePmids: ["43034239", "43098995", "40180273", "38443999"],
       activeTab: "explorer",
@@ -2714,20 +2732,65 @@
       return true;
     }
 
+    function getGeneDirections(r, chipId) {
+      const chip = GENE_CHIPS.find(c => c.id === chipId);
+      if (!chip) return new Set();
+      // Strictly inspect Altered_Genes_Pathways ONLY, stripping stimulus-context phrases (e.g. "TNF-α 誘導之...")
+      const rawText = String(r.Altered_Genes_Pathways || "")
+        .replace(/(?:逆轉\s*)?(?:TNF-α|IFN-γ|IL-1β|IL-6)\s*(?:誘導之|刺激下|使[^；;。]*?之)/gi, " ");
+      const low = rawText.toLowerCase();
+      if (!chip.terms.some(t => low.includes(t))) return new Set();
+
+      const dirs = new Set();
+      const clauses = rawText.split(/[；;。]/);
+      for (const clause of clauses) {
+        const clow = clause.toLowerCase();
+        if (!chip.terms.some(t => clow.includes(t))) continue;
+        const parts = clause.split(/(↑|↓)/);
+        let curDir = null;
+        for (const part of parts) {
+          if (part === "↑") {
+            curDir = "UP";
+          } else if (part === "↓") {
+            curDir = "DOWN";
+          } else {
+            const plow = part.toLowerCase();
+            if (chip.terms.some(t => plow.includes(t))) {
+              if (curDir) {
+                dirs.add(curDir);
+              } else {
+                const isUp = /(上調|活化|增加|提升|促進|開放|誘導|提高|暴增|增強)/.test(part);
+                const isDown = /(下調|抑制|降低|減少|關閉|衰減|降)/.test(part);
+                if (isUp) dirs.add("UP");
+                if (isDown) dirs.add("DOWN");
+                if (!isUp && !isDown) dirs.add("MOD");
+              }
+            }
+          }
+        }
+      }
+      return dirs;
+    }
+
+    function matchesGeneFilter(r, chipId, dir) {
+      if (!chipId) return true;
+      const dirs = getGeneDirections(r, chipId);
+      if (!dirs.size) return false;
+      if (dir === "UP") return dirs.has("UP");
+      if (dir === "DOWN") return dirs.has("DOWN");
+      return true;
+    }
+
     function getFilteredRecords(overrides = {}) {
       const s = { ...state, ...overrides };
       const q = s.search.trim().toLowerCase();
-      const g = s.geneChip.trim().toLowerCase();
       return RECORDS.filter(r => {
         if (s.additiveType !== "ALL" && r.Additive_Type !== s.additiveType) return false;
         if (s.cellGroup !== "ALL" && r.Cell_Type_Group !== s.cellGroup) return false;
         if (!matchesForm(r, s.productForm)) return false;
         if (s.durationTag !== "ALL" && r.Duration_Tag !== s.durationTag) return false;
         if (!matchesEra(r, s.yearEra)) return false;
-        if (g) {
-          const hay = (r.Altered_Genes_Pathways + " " + r.Key_Findings + " " + r.Additive_Name).toLowerCase();
-          if (!hay.includes(g)) return false;
-        }
+        if (s.geneChip && !matchesGeneFilter(r, s.geneChip, s.geneDir)) return false;
         if (q) {
           const full = [
             r.PMID, r.DOI, r.Title, r.Journal, r.MSC_Source, r.Cell_Type_Group,
@@ -2748,13 +2811,9 @@
         state.durationTag !== "ALL" ||
         state.yearEra !== "ALL" ||
         state.geneChip !== "" ||
+        state.geneDir !== "ALL" ||
         state.search.trim() !== ""
       );
-    }
-
-    function matchesGeneQuery(r, geneQuery) {
-      const hay = (r.Altered_Genes_Pathways + " " + r.Key_Findings + " " + r.Additive_Name).toLowerCase();
-      return hay.includes(geneQuery.toLowerCase());
     }
 
     function initFilters() {
@@ -2803,17 +2862,24 @@
       const eraSel = document.getElementById("filter-era");
       eraSel.addEventListener("change", () => { state.yearEra = eraSel.value; render(); });
 
-      // Gene chips
+      // Gene chips + direction toggle
       const geneEl = document.getElementById("gene-quick-chips");
       geneEl.innerHTML = GENE_CHIPS.map(c => `
-        <button type="button" data-gene="${escapeHtml(c.q)}"
+        <button type="button" data-gene-id="${escapeHtml(c.id)}"
           class="gene-chip text-xs px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">
           ${escapeHtml(c.label)}
         </button>
       `).join("");
       geneEl.querySelectorAll(".gene-chip").forEach(btn => {
         btn.addEventListener("click", () => {
-          state.geneChip = state.geneChip === btn.dataset.gene ? "" : btn.dataset.gene;
+          state.geneChip = state.geneChip === btn.dataset.geneId ? "" : btn.dataset.geneId;
+          render();
+        });
+      });
+
+      document.querySelectorAll(".gene-dir-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.geneDir = btn.dataset.geneDir;
           render();
         });
       });
@@ -2838,6 +2904,7 @@
         state.durationTag = "ALL";
         state.yearEra = "ALL";
         state.geneChip = "";
+        state.geneDir = "ALL";
         document.getElementById("search-input").value = "";
         cellSel.value = "ALL";
         formSel.value = "ALL";
@@ -3058,16 +3125,35 @@
         }
       });
 
-      // Sync Gene Quick Chips with live co-occurrence counts + grayscale for 0-match genes
+      // Sync Gene direction toggle buttons
+      document.querySelectorAll(".gene-dir-btn").forEach(btn => {
+        const d = btn.dataset.geneDir;
+        btn.classList.remove("chip-active", "dir-up-active", "dir-down-active", "text-[var(--muted-foreground)]");
+        if (d === state.geneDir) {
+          if (d === "UP") btn.classList.add("dir-up-active");
+          else if (d === "DOWN") btn.classList.add("dir-down-active");
+          else btn.classList.add("chip-active");
+        } else {
+          btn.classList.add("text-[var(--muted-foreground)]");
+        }
+      });
+
+      // Sync Gene Quick Chips with strict Altered_Genes_Pathways directional counts + grayscale for 0-match
+      const poolWithoutGene = getFilteredRecords({ geneChip: "" });
+      const dirPrefix = state.geneDir === "UP" ? "↑ " : (state.geneDir === "DOWN" ? "↓ " : "");
       document.querySelectorAll(".gene-chip").forEach(btn => {
-        const gq = btn.dataset.gene;
-        const meta = GENE_CHIPS.find(c => c.q === gq);
-        const isActive = gq === state.geneChip;
-        const count = filtered.filter(r => matchesGeneQuery(r, gq)).length;
-        btn.textContent = `${meta ? meta.label : gq} (${count})`;
-        btn.classList.toggle("chip-active", isActive);
-        btn.classList.remove("item-unrelated", "item-muted-sibling");
-        if (!isActive) {
+        const gid = btn.dataset.geneId;
+        const meta = GENE_CHIPS.find(c => c.id === gid);
+        const isActive = gid === state.geneChip;
+        const pool = state.geneChip && !isActive ? filtered : poolWithoutGene;
+        const count = pool.filter(r => matchesGeneFilter(r, gid, state.geneDir)).length;
+        btn.textContent = `${dirPrefix}${meta ? meta.label : gid} (${count})`;
+        btn.classList.remove("chip-active", "dir-up-active", "dir-down-active", "item-unrelated", "item-muted-sibling");
+        if (isActive) {
+          if (state.geneDir === "UP") btn.classList.add("dir-up-active");
+          else if (state.geneDir === "DOWN") btn.classList.add("dir-down-active");
+          else btn.classList.add("chip-active");
+        } else {
           if (count === 0) {
             btn.classList.add("item-unrelated");
           } else if (state.geneChip !== "") {
@@ -3123,7 +3209,13 @@
       if (state.productForm !== "ALL") activeParts.push(`型態: ${state.productForm}`);
       if (state.durationTag !== "ALL") activeParts.push(`持久度: ${state.durationTag}`);
       if (state.yearEra !== "ALL") activeParts.push(`年份: ${state.yearEra}`);
-      if (state.geneChip) activeParts.push(`基因: ${state.geneChip}`);
+      if (state.geneChip) {
+        const gm = GENE_CHIPS.find(c => c.id === state.geneChip);
+        const dirTag = state.geneDir === "UP" ? "↑上調" : (state.geneDir === "DOWN" ? "↓下調" : "全方向");
+        activeParts.push(`基因: ${gm ? gm.label : state.geneChip} (${dirTag})`);
+      } else if (state.geneDir !== "ALL") {
+        activeParts.push(`基因方向檢視: ${state.geneDir === "UP" ? "僅誘發上調 ↑" : "僅抑制下調 ↓"}`);
+      }
       if (state.search.trim()) activeParts.push(`搜尋: "${state.search.trim()}"`);
       document.getElementById("active-filter-summary").textContent =
         activeParts.length ? `目前篩選：${activeParts.join(" · ")}` : "顯示全部文獻";
